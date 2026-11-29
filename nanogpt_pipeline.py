@@ -1611,6 +1611,32 @@ def _plot_known(name: str, res: dict, plt) -> List[str]:
             ax.set_title("s65 Tokenformer LM corpora (WikiText/C4/OWT/Pile/enwik8)")
             paths.append(_save_fig(fig, f"{name}_ppl"))
 
+    if name == "hubj":
+        live = measurements.get("live") if isinstance(measurements, dict) else None
+        live = live if isinstance(live, dict) else {}
+        q = live.get("quantification") if isinstance(live.get("quantification"), list) else []
+        if q:
+            fig, ax = plt.subplots(figsize=(6.4, 3.0))
+            for r in q[:4]:
+                ax.plot(range(1, 6), r.get("flip_rates", [])[:5], marker="o",
+                        label=str(r.get("factor")))
+            ax.set_xlabel("Likert level")
+            ax.set_ylabel("flip rate")
+            ax.set_title("s82 HUB-J factor injection")
+            ax.legend(fontsize=7)
+            paths.append(_save_fig(fig, f"{name}_flip"))
+
+    if name == "hubjpaper":
+        tables = measurements.get("tables") if isinstance(measurements, dict) else None
+        tables = tables if isinstance(tables, dict) else {}
+        if isinstance(tables, dict) and tables:
+            fig, ax = plt.subplots(figsize=(6.4, 2.8))
+            ax.axis("off")
+            ax.text(0.01, 0.5, "stages: " + ", ".join(tables.get("stages", [])),
+                    fontsize=7, va="center")
+            ax.set_title("s82 HUB-J paper anchors")
+            paths.append(_save_fig(fig, f"{name}_anchors"))
+
     if name == "cogloadqa":
         live = measurements.get("live") if isinstance(measurements, dict) else None
         live = live if isinstance(live, dict) else {}
