@@ -1611,6 +1611,32 @@ def _plot_known(name: str, res: dict, plt) -> List[str]:
             ax.set_title("s65 Tokenformer LM corpora (WikiText/C4/OWT/Pile/enwik8)")
             paths.append(_save_fig(fig, f"{name}_ppl"))
 
+    if name == "cogloadqa":
+        live = measurements.get("live") if isinstance(measurements, dict) else None
+        live = live if isinstance(live, dict) else {}
+        ds = live.get("datasets") if isinstance(live.get("datasets"), dict) else {}
+        labs, base, ste = [], [], []
+        for k, v in ds.items():
+            if not isinstance(v, dict):
+                continue
+            b, s = finite(v.get("f1_base")), finite(v.get("f1_steered"))
+            if b is not None or s is not None:
+                labs.append(k)
+                base.append(b or 0)
+                ste.append(s or 0)
+        if labs:
+            import numpy as _np
+            x = _np.arange(len(labs))
+            fig, ax = plt.subplots(figsize=(6.0, 3.0))
+            ax.bar(x - 0.18, base, width=0.34, label="base")
+            ax.bar(x + 0.18, ste, width=0.34, label="steered")
+            ax.set_xticks(x)
+            ax.set_xticklabels(labs)
+            ax.set_ylabel("F1")
+            ax.legend(fontsize=7)
+            ax.set_title("s81 CogLoadBench QASPER/CUAD")
+            paths.append(_save_fig(fig, f"{name}_f1"))
+
     if name == "cogload":
         live = measurements.get("live") if isinstance(measurements, dict) else None
         live = live if isinstance(live, dict) else {}
