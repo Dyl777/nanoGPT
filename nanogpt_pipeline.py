@@ -1611,6 +1611,31 @@ def _plot_known(name: str, res: dict, plt) -> List[str]:
             ax.set_title("s65 Tokenformer LM corpora (WikiText/C4/OWT/Pile/enwik8)")
             paths.append(_save_fig(fig, f"{name}_ppl"))
 
+    if name == "integraldeltanet":
+        live = measurements.get("live") if isinstance(measurements, dict) else None
+        live = live if isinstance(live, dict) else {}
+        vals = [("head params", finite(live.get("head_params"))),
+                ("PPL", finite(live.get("ppl")))]
+        vals = [(k, v) for k, v in vals if v is not None]
+        if vals:
+            fig, ax = plt.subplots(figsize=(5.2, 3.0))
+            ax.bar(range(len(vals)), [v for _, v in vals], color="#4c72b0", width=0.5)
+            ax.set_xticks(range(len(vals)))
+            ax.set_xticklabels([k for k, _ in vals])
+            ax.set_title("s86 %s" % live.get("attn", "IntegralDelta"))
+            paths.append(_save_fig(fig, f"{name}_metrics"))
+
+    if name == "integraldeltanetpaper":
+        tables = measurements.get("tables") if isinstance(measurements, dict) else None
+        tables = tables if isinstance(tables, dict) else {}
+        if isinstance(tables, dict) and tables:
+            fig, ax = plt.subplots(figsize=(6.4, 2.8))
+            ax.axis("off")
+            ax.text(0.01, 0.5, "sizes: " + ", ".join(tables.get("sizes", [])),
+                    fontsize=7, va="center")
+            ax.set_title("s86 Integral DeltaNet paper anchors")
+            paths.append(_save_fig(fig, f"{name}_anchors"))
+
     if name == "cofr":
         live = measurements.get("live") if isinstance(measurements, dict) else None
         live = live if isinstance(live, dict) else {}
