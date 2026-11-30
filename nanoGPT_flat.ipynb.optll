@@ -34,6 +34,7 @@
 @Technique::TKG::[inspire, transfir, adatkg, renet, xerte, tlogic, trhyte]
 @Technique::MoE::[dense, sbmoe, densec3]
 @Technique::Explain::[none, expertlens]
+@Technique::FFN::[mlp, cofr, spec_cofr]
 @Technique::Pattn::[linear, pattention]
 @Technique::WorldModel::[none, jepa, adajepa]
 
@@ -3002,6 +3003,90 @@
     }
     }@},
     {
+      "cell_type": "code",
+      "execution_count": null,
+      "metadata": {},
+      "outputs": [],
+      "source": [
+        "\"\"\"Continued-fraction FFN (CoFrNet) and spectral SPD reparameterization.\"\"\"\n",
+        "class CoFrFFN(nn.Module):\n",
+        "    def __init__(self, dim, width=5, depth=5, spec=True, eps=0.1):\n",
+        "        super().__init__()\n",
+        "        self.dim, self.width, self.depth = dim, width, depth\n",
+        "        self.spec, self.eps = bool(spec), float(eps)\n",
+        "        self.W = nn.Linear(dim, width * depth, bias=False)\n",
+        "        self.gate = nn.Linear(dim, width)\n",
+        "        self.out = nn.Linear(width, dim)\n",
+        "        rho = torch.ones(width, depth)\n",
+        "        if depth > 2:\n",
+        "            rho[:, 1:-1] = 2.0\n",
+        "        self.register_buffer('rho', rho)\n",
+        "\n",
+        "    def forward(self, x):\n",
+        "        B, T, D = x.shape\n",
+        "        a = self.W(x).view(B, T, self.width, self.depth)\n",
+        "        if self.spec:\n",
+        "            a = self.rho + torch.nn.functional.softplus(a) + 1e-3\n",
+        "        f = torch.zeros(B, T, self.width, device=x.device)\n",
+        "        for k in range(self.depth - 1, -1, -1):\n",
+        "            den = a[..., k] - f\n",
+        "            if not self.spec:\n",
+        "                den = torch.sign(den) * torch.clamp(den.abs(), min=self.eps)\n",
+        "            f = 1.0 / den\n",
+        "        g = torch.sigmoid(self.gate(x))\n",
+        "        return self.out(g * f)\n",
+        "\n",
+        "def install_cofr_ffn(model, spec=True, width=5, depth=5):\n",
+        "    dim = model.token_embedding.weight.shape[1]\n",
+        "    model._orig_ffwd = []\n",
+        "    for blk in model.blocks:\n",
+        "        model._orig_ffwd.append(blk.ffwd)\n",
+        "        blk.ffwd = CoFrFFN(dim, width=width, depth=depth, spec=spec)\n",
+        "    return model\n",
+        "\n",
+        "def restore_mlp_ffn(model):\n",
+        "    if getattr(model, '_orig_ffwd', None):\n",
+        "        for blk, ff in zip(model.blocks, model._orig_ffwd):\n",
+        "            blk.ffwd = ff\n",
+        "    return model\n"
+      ]
+    },
+    @Impl::FFN::mlp{
+    {
+      "cell_type": "code",
+      "execution_count": null,
+      "metadata": {},
+      "outputs": [],
+      "source": [
+        "# MLP path: keep the original FeedForward.\n"
+      ]
+    }
+    }@},
+    @Impl::FFN::cofr{
+    {
+      "cell_type": "code",
+      "execution_count": null,
+      "metadata": {},
+      "outputs": [],
+      "source": [
+        "# standard CoFr with epsilon clamp on the continuant denominator\n",
+        "model = install_cofr_ffn(model, spec=False)\n"
+      ]
+    }
+    }@},
+    @Impl::FFN::spec_cofr{
+    {
+      "cell_type": "code",
+      "execution_count": null,
+      "metadata": {},
+      "outputs": [],
+      "source": [
+        "# Spec-CoFr: SPD reparameterization Eq.4 (no epsilon clamp)\n",
+        "model = install_cofr_ffn(model, spec=True)\n"
+      ]
+    }
+    }@},
+    {
       "cell_type": "markdown",
       "metadata": {},
       "source": [
@@ -3375,6 +3460,143 @@
         "    'archprior', run_arch_prior, model=model))\n\n",
         "BENCH_SPECS.append(defer_call(\n\n",
         "    'archpriorpaper', run_arch_prior_paper, model=model))\n\n"
+      ]
+    },
+    {
+      "cell_type": "markdown",
+      "metadata": {},
+      "source": [
+        "## 85. Spec-CoFrGeNet — spectral continued-fraction FFNs (Pal et al. 2026, arXiv:2611.32041)\n",
+        "\n",
+        "**Paper in one paragraph.** Continued-fraction networks (CoFrNets) replace a Transformer FFN with gated **continued-fraction ladders** that use far fewer parameters, but the rational form has **poles** when the continuant denominator `K_d` reaches zero. Prior work clamps `K_d` with a non-smooth `ε`, and performance/stability are sensitive to that choice. **Spec-CoFrGeNet** reparameterizes each partial denominator using the tridiagonal Hamiltonian `T(a)` and the Gershgorin bound: `a_i(x) = ρ_i + softplus(w_iᵀx) + δ`, where `ρ_i=1` at the ends and `2` inside, making `T(a)` symmetric positive definite, so `K_d` cannot vanish. No ε clamp and no incremental training are needed. Across GPT-2 XL, Granite 4.1, Llama-MoE and a diffusion transformer, it keeps 30–50% parameter savings with comparable or better performance.\n",
+        "\n",
+        "**Verification.** The official `github.com/IBM/CoFrNets` repository contains no implementation files at audit time. The implementation follows Eq.4 (SPD reparameterization), the continuant recurrence, and the ε-clamp baseline from the paper.\n",
+        "\n",
+        "**What runs here (real FFN axis).** `@Technique::FFN::[mlp, cofr, spec_cofr]` is compiled before s9. `CoFrFFN` projects the input to `width×depth` partial denominators, evaluates the continued fraction by the backward recurrence `f ← 1/(a_k − f)`, applies a sigmoid gate, and projects back. `spec_cofr` uses the SPD `ρ + softplus + δ` form; `cofr` uses the paper's ε-clamped denominator baseline. `run_cofr` reports FFN parameters, total parameters, width/depth and held-out PPL for the selected path. `cofrpaper` records the paper grid.\n",
+        "\n",
+        "**Double-sided expectations.** `spec_cofr` should use far fewer FFN parameters than `mlp` while keeping PPL finite; the ε-clamped `cofr` may be less stable. A null/reversal is reported.\n",
+        "\n",
+        "**Relations to the corpus.**\n",
+        "- **s65 Tokenformer:** another FFN/linear replacement; CoFr uses continued fractions. ALTERNATIVE at the FFN site.\n",
+        "- **s77 architecture prior:** initialization geometry; CoFr changes the function class. ORTHOGONAL.\n",
+        "\n",
+        "**Limits.** Width/depth 5 and the compiled model only; no GPT-2 XL/Granite/Llama-MoE/diffusion runs; no image diffusion; no incremental-training baseline implementation (the paper's main comparison).\n"
+      ]
+    },
+    {
+      "cell_type": "code",
+      "execution_count": null,
+      "metadata": {},
+      "outputs": [],
+      "source": [
+        "# ALWAYS-PRESENT s85 substrate: Spec-CoFrGeNet measurement runner.\n",
+        "# The FFN axis is installed before s9; this section measures the selected arm.\n",
+        "\n",
+        "def ffn_param_count(model):\n",
+        "    return sum(p.numel() for b in model.blocks for p in b.ffwd.parameters())\n",
+        "\n",
+        "\n",
+        "def cofr_kind(model):\n",
+        "    ff = model.blocks[0].ffwd\n",
+        "    if isinstance(ff, CoFrFFN):\n",
+        "        return \"spec_cofr\" if ff.spec else \"cofr\"\n",
+        "    return \"mlp\"\n",
+        "\n",
+        "\n",
+        "def cofr_ppl(model, data, ctx=64, batches=8, seed=85):\n",
+        "    import math as _m\n",
+        "    import torch as _t\n",
+        "    g = _t.Generator().manual_seed(seed)\n",
+        "    losses = []\n",
+        "    model.eval()\n",
+        "    with _t.no_grad():\n",
+        "        for _ in range(int(batches)):\n",
+        "            s = int(_t.randint(0, max(1, len(data) - ctx - 1), (1,), generator=g))\n",
+        "            X = data[s:s + ctx].unsqueeze(0)\n",
+        "            Y = data[s + 1:s + ctx + 1].unsqueeze(0)\n",
+        "            logits = model(X)\n",
+        "            losses.append(float(_t.nn.functional.cross_entropy(\n",
+        "                logits.reshape(-1, logits.size(-1)), Y.reshape(-1))))\n",
+        "    return _m.exp(sum(losses) / max(1, len(losses)))\n",
+        "\n",
+        "\n",
+        "def run_cofr(model=None, enc=None,\n",
+        "             out_path=\"outputs/cofr_results.json\", **_):\n",
+        "    import json as _j85\n",
+        "    import time as _t85\n",
+        "    t0 = _t85.time()\n",
+        "    m = {\"paper\": \"Spec-CoFrGeNet\"}\n",
+        "    if model is None:\n",
+        "        m[\"error\"] = \"live model required\"\n",
+        "        return {\"paper\": m[\"paper\"], \"section\": \"s85\", \"measurements\": m}\n",
+        "    try:\n",
+        "        kind = cofr_kind(model)\n",
+        "        m[\"live\"] = {\"ffn\": kind,\n",
+        "                     \"ffn_params\": ffn_param_count(model),\n",
+        "                     \"total_params\": sum(p.numel() for p in model.parameters()),\n",
+        "                     \"ppl\": cofr_ppl(model, data),\n",
+        "                     \"width\": getattr(model.blocks[0].ffwd, \"width\", None),\n",
+        "                     \"depth\": getattr(model.blocks[0].ffwd, \"depth\", None),\n",
+        "                     \"spec\": getattr(model.blocks[0].ffwd, \"spec\", None),\n",
+        "                     \"note\": \"FFN installed before training; SPD Eq.4 for \"\n",
+        "                             \"spec_cofr, epsilon continuant clamp for cofr\"}\n",
+        "        m[\"anchors\"] = COFR_PAPER\n",
+        "    except Exception as exc:\n",
+        "        m[\"error\"] = \"%s: %s\" % (type(exc).__name__, exc)\n",
+        "    out = {\"paper\": \"Spec-CoFrGeNet: Reparametrizing Continued Fraction Networks \"\n",
+        "                    \"for Stable and Accurate Training (arXiv:2611.32041)\",\n",
+        "           \"section\": \"s85\",\n",
+        "           \"provenance\": {\"authors\": \"Pal, Dhurandhar, Chenthamarakshan, Wei, \"\n",
+        "                                      \"Natesan Ramamurthy\",\n",
+        "                          \"venue\": \"arXiv:2611.32041v1, 24 Nov 2026\",\n",
+        "                          \"code\": \"https://github.com/IBM/CoFrNets\",\n",
+        "                          \"verified\": \"official CoFrNets repository has no \"\n",
+        "                                      \"implementation files; implemented Eq.4 SPD \"\n",
+        "                                      \"and the continuant recurrence from the paper\",\n",
+        "                          \"local\": \"live FFN axis; width=5 depth=5; gated\"},\n",
+        "           \"measurements\": m, \"seconds\": round(_t85.time() - t0, 1)}\n",
+        "    if out_path is not None:\n",
+        "        import pathlib as _p85\n",
+        "        p = _p85.Path(out_path)\n",
+        "        p.parent.mkdir(parents=True, exist_ok=True)\n",
+        "        p.write_text(_j85.dumps(out, indent=2, default=str), encoding=\"utf-8\")\n",
+        "    return out\n",
+        "\n",
+        "\n",
+        "COFR_PAPER = {\n",
+        "    \"models\": [\"GPT-2 XL\", \"Granite 4.1\", \"Llama-MoE\", \"Diffusion Transformer\"],\n",
+        "    \"expansion\": \"CoFrGeNet FFN expansion factor 1, width=5, depth=5\",\n",
+        "    \"savings\": \"30-50% parameters\",\n",
+        "    \"reparam\": \"a_i = rho_i + softplus(w_i^T x) + delta; delta=1e-3\",\n",
+        "    \"claim\": \"no epsilon clamp, stable from scratch, comparable/better than FFN\",\n",
+        "}\n",
+        "\n",
+        "\n",
+        "def run_cofr_paper(model=None, out_path=\"outputs/cofr_paper_results.json\", **_):\n",
+        "    import json as _j85p\n",
+        "    out = {\"paper\": \"Spec-CoFrGeNet published anchors\", \"section\": \"s85\",\n",
+        "           \"measurements\": {\"tables\": COFR_PAPER},\n",
+        "           \"provenance\": \"paper abstract/Sec.4; anchors only\",\n",
+        "           \"claim\": COFR_PAPER[\"claim\"]}\n",
+        "    if out_path is not None:\n",
+        "        import pathlib as _p85p\n",
+        "        p = _p85p.Path(out_path)\n",
+        "        p.parent.mkdir(parents=True, exist_ok=True)\n",
+        "        p.write_text(_j85p.dumps(out, indent=2, default=str), encoding=\"utf-8\")\n",
+        "    return out\n"
+      ]
+    },
+    {
+      "cell_type": "code",
+      "execution_count": null,
+      "metadata": {},
+      "outputs": [],
+      "source": [
+        "# ALWAYS-PRESENT s85 wire-in: Spec-CoFrGeNet (central manifest).\n",
+        "BENCH_SPECS.append(defer_call(\n\n",
+        "    'cofr', run_cofr, model=model))\n\n",
+        "BENCH_SPECS.append(defer_call(\n\n",
+        "    'cofrpaper', run_cofr_paper, model=model))\n\n"
       ]
     },
     {
@@ -20121,6 +20343,8 @@
         "",
         "**WIRED (s84 EA-Bench, arXiv:2611.28846).** `load_ea_manifest` caches the official 63-task/232-condition manifest; `ea_registry` reconstructs track/group counts; `certificate` extracts minimal-fact sets and adaptive query bounds; `info_supported` checks acquired facts; `ei_et` implements requested/delivered facts, user turns, tool calls, Ei/Et. `run_eabench` reports registry/certificate statistics; `eabenchpaper` records the table. Closed-state execution is not bundled. STACK: Realtime-Bench/RRT; ALTERNATIVE agent evaluations.",
         "",
+        "**WIRED (s85 Spec-CoFrGeNet, arXiv:2611.32041).** `@Technique::FFN::[mlp, cofr, spec_cofr]` is installed before s9. `CoFrFFN` projects to width×depth partial denominators, evaluates the continued fraction by backward recurrence, gates and projects back. `spec_cofr` uses Eq.4 `ρ + softplus + δ` (SPD tridiagonal/Gershgorin bound); `cofr` uses the ε-clamp baseline. `run_cofr` reports FFN params, total params and PPL; `cofrpaper` records GPT-2 XL/Granite/Llama-MoE/diffusion anchors. STACK/ALTERNATIVE at the FFN site with Tokenformer.",
+        "",
         "**WIRED (s37 LRT, arXiv:2610.21182).** The section already implements the paper's three tests on a latent-slot clone (chain deletion, noise/mean/donor replacement, slot×layer linear probes against permuted-label nulls, trajectory settling plus the mid-chain twin edit, and the six-type taxonomy). `lchbench` now wires the real item pools — ProsQA, PrOntoQA and GSM8K — through `bench_external.py`: download-at-run, fail-soft, and the live model is called on every item with candidate-restricted accuracy. The paper's 21 model-task cells (COCONUT/CODI/SIM-COT × GPT-2/Llama) and its taxonomy are anchors; the live latent-slot clone is the local analogue.",
         "",
         "**WIRED (s35 Mehri, arXiv:2610.22300).** The section implements the relabel-and-generalize lab (Pre-linearity CV probe, Recall, fine-tuning on relabeled answers, held-out Generalization, recovery mapping) on a deep copy of the live model. `mehribench` now wires the paper's own supplementary artifacts (`NightMachinery/active-inert-facts`, `artifacts_v1/relations`, `new-relations`, `prompts/templates.tsv`) as a real pipeline: files are downloaded at run time into `data/external/mehri`, joined on `answer`, and the live model is called on held-out subjects with candidate-restricted recall. The 11 external checkpoints and the 70-relation r=0.87-0.92 table are anchors; the live arm is a small-model baseline.",
@@ -20187,6 +20411,7 @@
         "| 2611.33065 | HUB-J human-derived judge bias | hubj, hubjpaper | hubj_flip, hubjpaper_anchors | HH-RLHF judge + disagreement factors + Likert flip rates + ridge mitigation |\n",
         "| 2611.31817 | Functional spines / compressible representations | functionalspine, functionalspinepaper | functionalspine_ppl, functionalspinepaper_anchors | task-sensitivity F + PCA/local/GT projectors + rank sweep on live LM |\n",
         "| 2611.28846 | EA-Bench imperfect-instruction agents | eabench, eabenchpaper | eabench_registry, eabenchpaper_anchors | official 232-condition manifest + DAG certificates + Ei/Et metrics + closed-state model-as-solver/user/judge episode runner |\n",
+        "| 2611.32041 | Spec-CoFrGeNet continued-fraction FFN | FFN::[mlp, cofr, spec_cofr], cofr, cofrpaper | cofr_metrics, cofrpaper_anchors | real gated CoFr FFN + SPD Eq.4 reparam + parameter/PPL measurement |\n",
         "| 1810.04805 | BERT | bert | bert_eq3_lr, bert_table3_heads, bert_table3_depth | 9 PNGs + metrics.json |\n",
         "| 2608.28930 | LayerMix | layermix | layermix_auroc_layers, layermix_agg | 23 PNGs + metrics.json |\n",
         "| 2608.27963 | SABER | saber | saber_exit | 13 PNGs + metrics.json |\n",
