@@ -1611,6 +1611,33 @@ def _plot_known(name: str, res: dict, plt) -> List[str]:
             ax.set_title("s65 Tokenformer LM corpora (WikiText/C4/OWT/Pile/enwik8)")
             paths.append(_save_fig(fig, f"{name}_ppl"))
 
+    if name == "functionalspine":
+        live = measurements.get("live") if isinstance(measurements, dict) else None
+        live = live if isinstance(live, dict) else {}
+        ppl = live.get("ppl") if isinstance(live.get("ppl"), dict) else {}
+        if ppl:
+            fig, ax = plt.subplots(figsize=(6.4, 3.0))
+            for method, by_rank in ppl.items():
+                xs = sorted(int(k) for k in by_rank)
+                ys = [finite(by_rank[str(x)]) for x in xs]
+                ax.plot(xs, ys, marker="o", label=str(method))
+            ax.set_xlabel("rank")
+            ax.set_ylabel("PPL")
+            ax.set_title("s83 functional spine compression")
+            ax.legend(fontsize=7)
+            paths.append(_save_fig(fig, f"{name}_ppl"))
+
+    if name == "functionalspinepaper":
+        tables = measurements.get("tables") if isinstance(measurements, dict) else None
+        tables = tables if isinstance(tables, dict) else {}
+        if isinstance(tables, dict) and tables:
+            fig, ax = plt.subplots(figsize=(6.4, 2.8))
+            ax.axis("off")
+            ax.text(0.01, 0.5, "criteria: " + ", ".join(tables.get("criteria", [])),
+                    fontsize=7, va="center")
+            ax.set_title("s83 functional-spine paper anchors")
+            paths.append(_save_fig(fig, f"{name}_anchors"))
+
     if name == "hubj":
         live = measurements.get("live") if isinstance(measurements, dict) else None
         live = live if isinstance(live, dict) else {}
