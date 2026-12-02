@@ -1611,6 +1611,49 @@ def _plot_known(name: str, res: dict, plt) -> List[str]:
             ax.set_title("s65 Tokenformer LM corpora (WikiText/C4/OWT/Pile/enwik8)")
             paths.append(_save_fig(fig, f"{name}_ppl"))
 
+    if name == "sdcacheqa":
+        live = measurements.get("live") if isinstance(measurements, dict) else None
+        live = live if isinstance(live, dict) else {}
+        res = live.get("results") if isinstance(live.get("results"), dict) else {}
+        labs = [k for k, v in res.items() if finite((v or {}).get("acc")) is not None]
+        vals = [finite(res[k].get("acc")) for k in labs]
+        if labs:
+            fig, ax = plt.subplots(figsize=(5.6, 3.0))
+            ax.bar(range(len(labs)), vals, color="#4c72b0", width=0.5)
+            ax.set_xticks(range(len(labs)))
+            ax.set_xticklabels(labs, rotation=15, fontsize=8)
+            ax.set_ylim(0, 1.0)
+            ax.set_ylabel("accuracy")
+            ax.set_title("s89 SD-Cache downstream QA")
+            paths.append(_save_fig(fig, f"{name}_accuracy"))
+
+    if name == "sdcache":
+        live = measurements.get("live") if isinstance(measurements, dict) else None
+        live = live if isinstance(live, dict) else {}
+        layers = live.get("layers") if isinstance(live.get("layers"), dict) else {}
+        vals = [finite((v or {}).get("bytes_ratio")) for v in layers.values()
+                if isinstance(v, dict)]
+        if vals:
+            fig, ax = plt.subplots(figsize=(5.4, 3.0))
+            ax.bar(range(len(vals)), vals, color="#4c72b0", width=0.5)
+            ax.set_xticks(range(len(vals)))
+            ax.set_xticklabels(["layer %s" % k for k in layers], fontsize=7)
+            ax.set_ylim(0, 1.0)
+            ax.set_ylabel("KV byte ratio")
+            ax.set_title("s89 SD-Cache consolidation")
+            paths.append(_save_fig(fig, f"{name}_bytes"))
+
+    if name == "sdcachepaper":
+        tables = measurements.get("tables") if isinstance(measurements, dict) else None
+        tables = tables if isinstance(tables, dict) else {}
+        if isinstance(tables, dict) and tables:
+            fig, ax = plt.subplots(figsize=(6.4, 2.8))
+            ax.axis("off")
+            ax.text(0.01, 0.5, "benchmarks: " + ", ".join(tables.get("benchmarks", [])),
+                    fontsize=7, va="center")
+            ax.set_title("s89 SD-Cache paper anchors")
+            paths.append(_save_fig(fig, f"{name}_anchors"))
+
     if name == "mathworkflow":
         live = measurements.get("live") if isinstance(measurements, dict) else None
         live = live if isinstance(live, dict) else {}

@@ -77,3 +77,17 @@ them to every change in this repository.
 - Do not silently reproduce paper claims or repository code; document the
   verification in the section when adding it to the notebook.
 - Do not change any other rule in this file.
+
+## Implementation completeness
+
+- Never leave “not trained”, “not run”, “randomly initialised”, or “zero-init
+  and untrained” as an acceptable end state when the paper trains that
+  component or evaluates downstream.
+- If a paper trains a module, train it in the notebook runner.
+- If a paper reports downstream QA/retrieval, implement the downstream
+  pipeline and report measured scores.
+- Zero-initialised parameters may exist only as an initialisation detail; they
+  must receive gradients and be updated before evaluation.
+- Missing data must be handled by a real loader/download and a fail-closed
+  error, not by silently switching to an untrained path.
+- Do not hide unfinished training behind a “Limits” bullet.
