@@ -1611,6 +1611,32 @@ def _plot_known(name: str, res: dict, plt) -> List[str]:
             ax.set_title("s65 Tokenformer LM corpora (WikiText/C4/OWT/Pile/enwik8)")
             paths.append(_save_fig(fig, f"{name}_ppl"))
 
+    if name == "mathworkflow":
+        live = measurements.get("live") if isinstance(measurements, dict) else None
+        live = live if isinstance(live, dict) else {}
+        probs = live.get("problems") if isinstance(live.get("problems"), list) else []
+        if probs:
+            labs = [p.get("problem") for p in probs]
+            vals = [1.0 if p.get("status") == "solved" else 0.0 for p in probs]
+            fig, ax = plt.subplots(figsize=(6.4, 3.0))
+            ax.bar(range(len(labs)), vals, color="#4c72b0", width=0.55)
+            ax.set_xticks(range(len(labs)))
+            ax.set_xticklabels(labs, rotation=20, fontsize=7)
+            ax.set_ylim(0, 1.0)
+            ax.set_title("s88 math workflow: solved goals")
+            paths.append(_save_fig(fig, f"{name}_solved"))
+
+    if name == "mathworkflowpaper":
+        tables = measurements.get("tables") if isinstance(measurements, dict) else None
+        tables = tables if isinstance(tables, dict) else {}
+        if isinstance(tables, dict) and tables:
+            fig, ax = plt.subplots(figsize=(6.4, 2.8))
+            ax.axis("off")
+            ax.text(0.01, 0.5, "roles: " + ", ".join(tables.get("roles", [])),
+                    fontsize=7, va="center")
+            ax.set_title("s88 math workflow paper anchors")
+            paths.append(_save_fig(fig, f"{name}_anchors"))
+
     if name == "recurrence":
         live = measurements.get("live") if isinstance(measurements, dict) else None
         live = live if isinstance(live, dict) else {}
