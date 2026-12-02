@@ -1611,6 +1611,35 @@ def _plot_known(name: str, res: dict, plt) -> List[str]:
             ax.set_title("s65 Tokenformer LM corpora (WikiText/C4/OWT/Pile/enwik8)")
             paths.append(_save_fig(fig, f"{name}_ppl"))
 
+    if name == "recurrence":
+        live = measurements.get("live") if isinstance(measurements, dict) else None
+        live = live if isinstance(live, dict) else {}
+        res = live.get("sweep") or live.get("results")
+        res = res if isinstance(res, dict) else {}
+        rows = [(k, finite((v or {}).get("acc"))) for k, v in res.items()
+                if isinstance(v, dict)]
+        rows = [(k, v) for k, v in rows if v is not None]
+        if rows:
+            fig, ax = plt.subplots(figsize=(7.0, 3.0))
+            ax.bar(range(len(rows)), [v for _, v in rows], color="#4c72b0", width=0.55)
+            ax.set_xticks(range(len(rows)))
+            ax.set_xticklabels([k for k, _ in rows], rotation=25, fontsize=7)
+            ax.set_ylim(0, 1.0)
+            ax.set_ylabel("token accuracy")
+            ax.set_title("s87 multi-task recurrence")
+            paths.append(_save_fig(fig, f"{name}_accuracy"))
+
+    if name == "recurrencepaper":
+        tables = measurements.get("tables") if isinstance(measurements, dict) else None
+        tables = tables if isinstance(tables, dict) else {}
+        if isinstance(tables, dict) and tables:
+            fig, ax = plt.subplots(figsize=(6.4, 2.8))
+            ax.axis("off")
+            ax.text(0.01, 0.5, "findings: " + "; ".join(tables.get("findings", [])),
+                    fontsize=7, va="center")
+            ax.set_title("s87 recurrence paper anchors")
+            paths.append(_save_fig(fig, f"{name}_anchors"))
+
     if name == "integralsuite":
         live = measurements.get("live") if isinstance(measurements, dict) else None
         live = live if isinstance(live, dict) else {}
