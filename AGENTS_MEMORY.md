@@ -95,4 +95,17 @@ them to every change in this repository.
 -  ALWAYS USE PARAMETERS THAT CAN GIVE REALISTICALLY GOOD ACCURACY COMPARED TO THE PAPER RESULTS
 -  IMPLEMENT THIS ARCH; ANY ARCH RELATIVELY NEW IN A PAPER YOU MUST IMPLEMENT
 
+## Gate all technique artifacts
+
+- Every artifact of a technique must be inside its `@Impl` gate: architecture
+  or drafter classes, markdown, runner, imports, constants, `BENCH_SPECS`
+  registration, plots, and variables.
+- A path that does not select the technique must not execute or display any of
+  its information. No dmtp section, no drafter import, no benchmark row on the
+  `none` path.
+- Do not leave a paper section or runner unguarded when its mechanism is an
+  axis. Wrap the whole section, including its markdown and wire-in.
+- Apply this to every next paper and to existing axis-specific material when
+  touched.
+
 

@@ -1594,6 +1594,7 @@
     }
     },
     {
+    @Impl::Drafter::dmtp{
     {
       "cell_type": "code",
       "execution_count": null,
@@ -1652,6 +1653,7 @@
       ]
     }
     },
+    }@},
     {
       "cell_type": "code",
       "execution_count": null,
@@ -22384,7 +22386,6 @@ model = build_arch_model(vocab_sz, emb_dim, ctx_len, n_layers, n_heads)\n",
         "",
         "**WIRED (s89 SD-Cache, arXiv:2611.31265).** `SDCacheConsolidator` implements anchor slots, novelty `MLP([q;r;q−r])`, Perceiver write queries with novelty bias, shared K/V pooling, per-slot gate, and a gated-delta associative state with zero-init correction heads. `consolidate_kv` captures live per-layer K/V and consolidates to M slots; `run_sd_cache` reports byte ratio/slots/params. `train_sd_cache_qa` trains consolidator+readout on RULER/RA-QA; `run_sd_cache_qa` reports measured QA accuracy. `sdcachepaper` records Qwen3/RA-QA/RULER anchors. STACK/ALTERNATIVE at the KV cache site.",
         "",
-        "**WIRED (s94 DMTP, arXiv:2611.37561).** `@Technique::Drafter::[none,dmtp]` installs the drafter in the Arch substrate; `MTPHead` predicts `T1` from target hidden state; `DFlashBlock` is the bidirectional continuation drafter; `DMTPDrafter` injects `res(Linear(RMSNorm(h)))` (zero-init) only into the `T1` embedding and uses `[A,T1,MASK…]`; `train_dmtp` trains both; `dmtp_verify` performs greedy target-only verification and reports accepted length/rate. `dmtppaper` records Qwen3.6/3.8 anchors. STACK at inference site.",
         "",
         "**WIRED (s90 RiRoPE, arXiv:2611.37952).** `RiRoPEHead` selects a local window + top-scoring key blocks, sorts selected indices, applies RoPE at reindexed positions (`m−1` for the query, `0…m−1` for keys), and attends only to the selected set. `run_rirope` reports block/top-k/local, distance bound and PPL at multiple contexts; `riropepaper` records RULER/HELMET anchors. Reference block-sparse implementation, not fused Triton. STACK/ALTERNATIVE at the Attn site.",
         "",
@@ -22464,7 +22465,6 @@ model = build_arch_model(vocab_sz, emb_dim, ctx_len, n_layers, n_heads)\n",
         "| 2611.31260 | Multi-task modular recurrence | recurrence, recurrencepaper | recurrence_accuracy, recurrencepaper_anchors | inter/intra F_p rules + masking + rule probe + tag patching |\n",
         "| 2611.37608 | Counterexample-guided math research workflow | mathworkflow, mathworkflowpaper | mathworkflow_solved, mathworkflowpaper_anchors | forward/backward/adversarial roles + independent verifier + coordinator + fact graph |\n",
         "| 2611.31265 | SD-Cache KV memory consolidation | sdcache, sdcachepaper | sdcache_bytes, sdcachepaper_anchors | anchor slots + novelty-guided pooling + gated update + state correction + trained RULER/RA-QA readout |\n",
-        "| 2611.37561 | DMTP speculative drafting | dmtp, dmtppaper | dmtp_accept, dmtppaper_anchors | MTP first token + dual-anchor DFlash block + zero-init hidden residual + target verification |\n",
         "| 2611.37952 | RiRoPE sparse-attention position reindexing | Attn::rirope, rirope, riropepaper | rirope_ppl, riropepaper_anchors | block selection + native per-query reindexing + RiRoPE |\n",
         "| 2611.37614 | SToST structured token statistics attention | Attn::stost, stost, stostpaper | stost_ppl, stostpaper_anchors | feature-group covariance + block resolvent + STSA update |\n",
         "| 2611.37442 | MemTab memory chunking/indexing | memtab, memtabpaper | memtab_metrics, memtabpaper_anchors | dual-pointer boundaries + masked anchors + original-span store + ModernBertLM from scratch + official LoCoMo/LongMemEval |\n",
@@ -28364,6 +28364,7 @@ model = build_arch_model(vocab_sz, emb_dim, ctx_len, n_layers, n_heads)\n",
         "    'sdcacheqa', run_sd_cache_qa, model=model, enc=_sd_enc))\n"
       ]
     },
+    @Impl::Drafter::dmtp{
     {
       "cell_type": "markdown",
       "metadata": {},
@@ -28553,7 +28554,8 @@ model = build_arch_model(vocab_sz, emb_dim, ctx_len, n_layers, n_heads)\n",
         "BENCH_SPECS.append(defer_call(\n\n",
         "    'dmtppaper', run_dmtp_paper, model=model))\n\n"
       ]
-    },
+    }
+    }@},,
     {
       "cell_type": "markdown",
       "metadata": {},
