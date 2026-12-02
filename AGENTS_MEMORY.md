@@ -91,4 +91,16 @@ them to every change in this repository.
 - Missing data must be handled by a real loader/download and a fail-closed
   error, not by silently switching to an untrained path.
 - Do not hide unfinished training behind a “Limits” bullet.
+- NEVER FORGET TO IMPLEMENT ALL THE BENCHMARKS REFERRED IN THE PAPER
+-  ALWAYS USE PARAMETERS THAT CAN GIVE REALISTICALLY GOOD ACCURACY COMPARED TO THE PAPER RESULTS
+-  IMPLEMENT THIS ARCH; ANY ARCH RELATIVELY NEW IN A PAPER YOU MUST IMPLEMENT
+
+## Architecture placement
+
+- New model architectures and architecture-specific heads belong in the Arch /
+  model substrate, next to `ModernBertLM`, `NanoGPT`, and `build_arch_model`.
+- Paper sections contain runners, training loops, benchmarks, and plots; they
+  must not define the architecture itself far from the Arch axis.
+- If a paper introduces an architecture, add an `Arch`/attention/FFN value with
+  the implementation in the substrate, then reference it from the paper section.
 

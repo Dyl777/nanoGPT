@@ -1611,6 +1611,80 @@ def _plot_known(name: str, res: dict, plt) -> List[str]:
             ax.set_title("s65 Tokenformer LM corpora (WikiText/C4/OWT/Pile/enwik8)")
             paths.append(_save_fig(fig, f"{name}_ppl"))
 
+    if name == "memtabmodern":
+        live = measurements.get("live") if isinstance(measurements, dict) else None
+        live = live if isinstance(live, dict) else {}
+        res = live.get("results") if isinstance(live.get("results"), dict) else {}
+        labs, rec, qa = [], [], []
+        for k, v in res.items():
+            if not isinstance(v, dict):
+                continue
+            labs.append(k)
+            rec.append(finite(v.get("recall_at_10")) or 0.0)
+            qa.append(finite(v.get("qa_accuracy")) or 0.0)
+        if labs:
+            import numpy as _np
+            x = _np.arange(len(labs))
+            fig, ax = plt.subplots(figsize=(6.0, 3.0))
+            ax.bar(x - 0.18, rec, width=0.34, label="Recall@10")
+            ax.bar(x + 0.18, qa, width=0.34, label="QA accuracy")
+            ax.set_xticks(x)
+            ax.set_xticklabels(labs)
+            ax.set_ylim(0, 1.0)
+            ax.legend(fontsize=7)
+            ax.set_title("s91 MemTab 154M ModernBERT")
+            paths.append(_save_fig(fig, f"{name}_metrics"))
+
+    if name == "memtabreal":
+        live = measurements.get("live") if isinstance(measurements, dict) else None
+        live = live if isinstance(live, dict) else {}
+        res = live.get("results") if isinstance(live.get("results"), dict) else {}
+        labs, rec, qa = [], [], []
+        for k, v in res.items():
+            if not isinstance(v, dict):
+                continue
+            labs.append(k)
+            rec.append(finite(v.get("recall_at_10")) or 0.0)
+            qa.append(finite(v.get("qa_accuracy")) or 0.0)
+        if labs:
+            import numpy as _np
+            x = _np.arange(len(labs))
+            fig, ax = plt.subplots(figsize=(6.0, 3.0))
+            ax.bar(x - 0.18, rec, width=0.34, label="Recall@10")
+            ax.bar(x + 0.18, qa, width=0.34, label="QA accuracy")
+            ax.set_xticks(x)
+            ax.set_xticklabels(labs)
+            ax.set_ylim(0, 1.0)
+            ax.legend(fontsize=7)
+            ax.set_title("s91 MemTab official benchmarks")
+            paths.append(_save_fig(fig, f"{name}_metrics"))
+
+    if name == "memtab":
+        live = measurements.get("live") if isinstance(measurements, dict) else None
+        live = live if isinstance(live, dict) else {}
+        vals = [("seg F1", finite(live.get("seg_f1"))),
+                ("Recall@3", finite(live.get("recall_at_3")))]
+        vals = [(k, v) for k, v in vals if v is not None]
+        if vals:
+            fig, ax = plt.subplots(figsize=(5.0, 3.0))
+            ax.bar(range(len(vals)), [v for _, v in vals], color="#4c72b0", width=0.5)
+            ax.set_xticks(range(len(vals)))
+            ax.set_xticklabels([k for k, _ in vals])
+            ax.set_ylim(0, 1.0)
+            ax.set_title("s91 MemTab dual-pointer")
+            paths.append(_save_fig(fig, f"{name}_metrics"))
+
+    if name == "memtabpaper":
+        tables = measurements.get("tables") if isinstance(measurements, dict) else None
+        tables = tables if isinstance(tables, dict) else {}
+        if isinstance(tables, dict) and tables:
+            fig, ax = plt.subplots(figsize=(6.4, 2.8))
+            ax.axis("off")
+            ax.text(0.01, 0.5, "benchmarks: " + ", ".join(tables.get("benchmarks", [])),
+                    fontsize=7, va="center")
+            ax.set_title("s91 MemTab paper anchors")
+            paths.append(_save_fig(fig, f"{name}_anchors"))
+
     if name == "rirope":
         live = measurements.get("live") if isinstance(measurements, dict) else None
         live = live if isinstance(live, dict) else {}
