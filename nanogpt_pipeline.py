@@ -1611,6 +1611,27 @@ def _plot_known(name: str, res: dict, plt) -> List[str]:
             ax.set_title("s65 Tokenformer LM corpora (WikiText/C4/OWT/Pile/enwik8)")
             paths.append(_save_fig(fig, f"{name}_ppl"))
 
+    if name == "integralsuite":
+        live = measurements.get("live") if isinstance(measurements, dict) else None
+        live = live if isinstance(live, dict) else {}
+        fig, ax = plt.subplots(figsize=(6.4, 3.0))
+        drew = False
+        for key, style in (("mqar", "o-"), ("needle", "s-"), ("copy", "^-"),
+                           ("extrapolation", "d-")):
+            d = live.get(key) if isinstance(live.get(key), dict) else {}
+            xs = sorted(int(k) for k in d)
+            ys = [finite((d[k] or {}).get("acc")) for k in d]
+            if any(y is not None for y in ys):
+                ax.plot(xs, [y if y is not None else 0 for y in ys], style,
+                        label=key)
+                drew = True
+        if drew:
+            ax.set_xlabel("length / pairs")
+            ax.set_ylabel("accuracy")
+            ax.set_title("s86 Integral DeltaNet synthetic suite")
+            ax.legend(fontsize=7)
+            paths.append(_save_fig(fig, f"{name}_accuracy"))
+
     if name == "integraldeltanet":
         live = measurements.get("live") if isinstance(measurements, dict) else None
         live = live if isinstance(live, dict) else {}
