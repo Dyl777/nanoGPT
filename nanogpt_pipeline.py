@@ -1611,6 +1611,31 @@ def _plot_known(name: str, res: dict, plt) -> List[str]:
             ax.set_title("s65 Tokenformer LM corpora (WikiText/C4/OWT/Pile/enwik8)")
             paths.append(_save_fig(fig, f"{name}_ppl"))
 
+    if name == "rirope":
+        live = measurements.get("live") if isinstance(measurements, dict) else None
+        live = live if isinstance(live, dict) else {}
+        ppl = live.get("ppl") if isinstance(live.get("ppl"), dict) else {}
+        xs = sorted(int(k) for k, v in ppl.items() if finite(v) is not None)
+        ys = [finite(ppl[str(x)]) for x in xs]
+        if xs:
+            fig, ax = plt.subplots(figsize=(5.6, 3.0))
+            ax.plot(xs, ys, marker="o", color="#4c72b0")
+            ax.set_xlabel("context length")
+            ax.set_ylabel("PPL")
+            ax.set_title("s90 RiRoPE reindexed sparse attention")
+            paths.append(_save_fig(fig, f"{name}_ppl"))
+
+    if name == "riropepaper":
+        tables = measurements.get("tables") if isinstance(measurements, dict) else None
+        tables = tables if isinstance(tables, dict) else {}
+        if isinstance(tables, dict) and tables:
+            fig, ax = plt.subplots(figsize=(6.4, 2.8))
+            ax.axis("off")
+            ax.text(0.01, 0.5, "lengths: " + ", ".join(tables.get("lengths", [])),
+                    fontsize=7, va="center")
+            ax.set_title("s90 RiRoPE paper anchors")
+            paths.append(_save_fig(fig, f"{name}_anchors"))
+
     if name == "sdcacheqa":
         live = measurements.get("live") if isinstance(measurements, dict) else None
         live = live if isinstance(live, dict) else {}

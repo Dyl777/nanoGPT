@@ -91,3 +91,4 @@ them to every change in this repository.
 - Missing data must be handled by a real loader/download and a fail-closed
   error, not by silently switching to an untrained path.
 - Do not hide unfinished training behind a “Limits” bullet.
+
