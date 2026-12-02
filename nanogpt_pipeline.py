@@ -1611,6 +1611,31 @@ def _plot_known(name: str, res: dict, plt) -> List[str]:
             ax.set_title("s65 Tokenformer LM corpora (WikiText/C4/OWT/Pile/enwik8)")
             paths.append(_save_fig(fig, f"{name}_ppl"))
 
+    if name == "cotfactorytree":
+        live = measurements.get("live") if isinstance(measurements, dict) else None
+        live = live if isinstance(live, dict) else {}
+        frac = finite(live.get("saved_fraction"))
+        if frac is not None:
+            fig, ax = plt.subplots(figsize=(4.8, 3.0))
+            ax.bar([0], [frac], color="#4c72b0", width=0.4)
+            ax.set_xticks([0])
+            ax.set_xticklabels(["token savings"])
+            ax.set_ylim(0, 1.0)
+            ax.set_title("s92 Tree-SFT shared prefix")
+            paths.append(_save_fig(fig, f"{name}_savings"))
+
+    if name == "cotfactoryreal":
+        live = measurements.get("live") if isinstance(measurements, dict) else None
+        live = live if isinstance(live, dict) else {}
+        vals = [live.get("terminal_horizon", 0), live.get("terminal_bench", 0)]
+        if any(vals):
+            fig, ax = plt.subplots(figsize=(4.8, 3.0))
+            ax.bar(range(2), vals, color="#4c72b0", width=0.5)
+            ax.set_xticks(range(2))
+            ax.set_xticklabels(["TerminalHorizon-3K", "Terminal-Bench 2.1"])
+            ax.set_title("s92 loaded official tasks")
+            paths.append(_save_fig(fig, f"{name}_counts"))
+
     if name == "cotfactory":
         live = measurements.get("live") if isinstance(measurements, dict) else None
         live = live if isinstance(live, dict) else {}
