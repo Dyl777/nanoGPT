@@ -1627,6 +1627,33 @@ def _plot_known(name: str, res: dict, plt) -> List[str]:
             ax.set_title("s99 PSPO live MMLU")
             paths.append(_save_fig(fig, f"{name}_pass16"))
 
+    if name == "weakcontraposition":
+        live = measurements.get("live") if isinstance(measurements, dict) else None
+        live = live if isinstance(live, dict) else {}
+        rows = live.get("table") if isinstance(live.get("table"), list) else []
+        if rows:
+            xs = [r.get("x") for r in rows]
+            ys = [r.get("y") for r in rows]
+            zs = [r.get("computed_lower") for r in rows]
+            fig, ax = plt.subplots(figsize=(5.2, 3.0))
+            sc = ax.scatter(xs, ys, c=zs, cmap="viridis", s=22)
+            fig.colorbar(sc, ax=ax, label="z'")
+            ax.set_xlabel("x = P(B|A)")
+            ax.set_ylabel("y = P(B)")
+            ax.set_title("s100 Weak Contraposition bounds")
+            paths.append(_save_fig(fig, f"{name}_bounds"))
+
+    if name == "weakcontrapositionpaper":
+        tables = measurements.get("tables") if isinstance(measurements, dict) else None
+        tables = tables if isinstance(tables, dict) else {}
+        if isinstance(tables, dict) and tables:
+            fig, ax = plt.subplots(figsize=(6.4, 2.8))
+            ax.axis("off")
+            ax.text(0.01, 0.5, "rule: " + str(tables.get("rule", "")), fontsize=7,
+                    va="center")
+            ax.set_title("s100 Weak Contraposition anchors")
+            paths.append(_save_fig(fig, f"{name}_anchors"))
+
     if name == "pspomath":
         live = measurements.get("live") if isinstance(measurements, dict) else None
         live = live if isinstance(live, dict) else {}
