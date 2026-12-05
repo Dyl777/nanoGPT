@@ -107,4 +107,15 @@ them to every change in this repository.
 - Apply this to every next paper and to existing axis-specific material when
   touched.
 
+## No downloads at edit time
+
+- Never download datasets, archives, checkpoints, or model cards while
+  implementing, testing, or validating a section.
+- Network access belongs inside the runtime loader and must happen only when
+  the runner actually executes.
+- Keep the repository free of downloaded archives/blobs; loaders may cache under
+  `data/` at run time, but editing must not populate that cache.
+- If a loader needs official data, write the URL/loader and leave it uncalled
+  until the manifest executes.
+
 

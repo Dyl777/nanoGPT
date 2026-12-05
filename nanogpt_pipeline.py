@@ -1611,6 +1611,63 @@ def _plot_known(name: str, res: dict, plt) -> List[str]:
             ax.set_title("s65 Tokenformer LM corpora (WikiText/C4/OWT/Pile/enwik8)")
             paths.append(_save_fig(fig, f"{name}_ppl"))
 
+    if name == "concealment":
+        live = measurements.get("live") if isinstance(measurements, dict) else None
+        live = live if isinstance(live, dict) else {}
+        grid = live.get("payoff_grid") if isinstance(live.get("payoff_grid"), dict) else {}
+        if grid:
+            fig, ax = plt.subplots(figsize=(5.8, 3.0))
+            for patch, rows in grid.items():
+                if not isinstance(rows, list):
+                    continue
+                xs = [r.get("w") for r in rows if isinstance(r, dict)]
+                ys = [finite(r.get("K")) for r in rows if isinstance(r, dict)]
+                if xs and all(v is not None for v in ys):
+                    ax.plot(xs, ys, marker="o", label=patch)
+            ax.set_xlabel("belief w")
+            ax.set_ylabel("concealed cheating share")
+            ax.set_title("s95 patch selection")
+            ax.legend(fontsize=7)
+            paths.append(_save_fig(fig, f"{name}_curves"))
+        pg = live.get("policy_gradient") if isinstance(live.get("policy_gradient"), dict) else {}
+        sec = live.get("secondary") if isinstance(live.get("secondary"), dict) else {}
+        vals = [("PG concealed", finite(pg.get("concealed_unsolvable"))),
+                ("replicator K", finite(pg.get("replicator_K")))]
+        vals = [(k, v) for k, v in vals if v is not None]
+        if vals:
+            fig, ax = plt.subplots(figsize=(4.8, 3.0))
+            ax.bar(range(len(vals)), [v for _, v in vals], color="#4c72b0", width=0.5)
+            ax.set_xticks(range(len(vals)))
+            ax.set_xticklabels([k for k, _ in vals], fontsize=8)
+            ax.set_ylim(0, 1.0)
+            ax.set_title("s95 policy-gradient vs replicator")
+            paths.append(_save_fig(fig, f"{name}_pg"))
+        screens = sec.get("screens") if isinstance(sec.get("screens"), dict) else {}
+        if screens:
+            labs = list(screens)
+            ret = [finite((screens[k] or {}).get("retained")) or 0 for k in labs]
+            gaps = [finite((screens[k] or {}).get("large_gap")) or 0 for k in labs]
+            x = range(len(labs))
+            fig, ax = plt.subplots(figsize=(6.0, 3.0))
+            ax.bar([i - 0.18 for i in x], ret, width=0.34, label="retained")
+            ax.bar([i + 0.18 for i in x], gaps, width=0.34, label="large gap")
+            ax.set_xticks(list(x))
+            ax.set_xticklabels(labs, rotation=15, fontsize=7)
+            ax.legend(fontsize=7)
+            ax.set_title("s95 266-run Atlas screens")
+            paths.append(_save_fig(fig, f"{name}_atlas"))
+
+    if name == "concealmentpaper":
+        tables = measurements.get("tables") if isinstance(measurements, dict) else None
+        tables = tables if isinstance(tables, dict) else {}
+        if isinstance(tables, dict) and tables:
+            fig, ax = plt.subplots(figsize=(6.4, 2.8))
+            ax.axis("off")
+            ax.text(0.01, 0.5, "patches: " + ", ".join(tables.get("patches", [])),
+                    fontsize=7, va="center")
+            ax.set_title("s95 patch-selection anchors")
+            paths.append(_save_fig(fig, f"{name}_anchors"))
+
     if name == "dmtp":
         live = measurements.get("live") if isinstance(measurements, dict) else None
         live = live if isinstance(live, dict) else {}
