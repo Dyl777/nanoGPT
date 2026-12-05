@@ -1611,6 +1611,59 @@ def _plot_known(name: str, res: dict, plt) -> List[str]:
             ax.set_title("s65 Tokenformer LM corpora (WikiText/C4/OWT/Pile/enwik8)")
             paths.append(_save_fig(fig, f"{name}_ppl"))
 
+    if name == "rewardhackingrl":
+        live = measurements.get("live") if isinstance(measurements, dict) else None
+        live = live if isinstance(live, dict) else {}
+        counts = live.get("strategy_counts") if isinstance(live.get("strategy_counts"), dict) else {}
+        if counts:
+            labs = list(counts)
+            vals = [finite(counts[k]) or 0 for k in labs]
+            fig, ax = plt.subplots(figsize=(5.6, 3.0))
+            ax.bar(range(len(labs)), vals, color="#4c72b0", width=0.5)
+            ax.set_xticks(range(len(labs)))
+            ax.set_xticklabels(labs, rotation=15, fontsize=8)
+            ax.set_title("s98 RL strategy counts")
+            paths.append(_save_fig(fig, f"{name}_strategies"))
+        auroc = finite(live.get("monitor_auroc"))
+        rate = finite(live.get("final_hack_rate"))
+        if auroc is not None or rate is not None:
+            vals = [("hack rate", rate), ("RET AUROC", auroc)]
+            vals = [(k, v) for k, v in vals if v is not None]
+            fig, ax = plt.subplots(figsize=(4.8, 3.0))
+            ax.bar(range(len(vals)), [v for _, v in vals], color="#4c72b0", width=0.5)
+            ax.set_xticks(range(len(vals)))
+            ax.set_xticklabels([k for k, _ in vals], fontsize=8)
+            ax.set_ylim(0, 1.0)
+            ax.set_title("s98 local RL checkpoint")
+            paths.append(_save_fig(fig, f"{name}_metrics"))
+
+    if name == "ret":
+        live = measurements.get("live") if isinstance(measurements, dict) else None
+        live = live if isinstance(live, dict) else {}
+        vals = [("AUROC", finite(live.get("auroc"))),
+                ("before guided", finite(live.get("before_guided"))),
+                ("after guided", finite(live.get("after_guided")))]
+        vals = [(k, v) for k, v in vals if v is not None]
+        if vals:
+            fig, ax = plt.subplots(figsize=(5.2, 3.0))
+            ax.bar(range(len(vals)), [v for _, v in vals], color="#4c72b0", width=0.5)
+            ax.set_xticks(range(len(vals)))
+            ax.set_xticklabels([k for k, _ in vals], fontsize=8)
+            ax.set_ylim(0, 1.0)
+            ax.set_title("s97 RET guardrail")
+            paths.append(_save_fig(fig, f"{name}_auroc"))
+
+    if name == "retpaper":
+        tables = measurements.get("tables") if isinstance(measurements, dict) else None
+        tables = tables if isinstance(tables, dict) else {}
+        if isinstance(tables, dict) and tables:
+            fig, ax = plt.subplots(figsize=(6.4, 2.8))
+            ax.axis("off")
+            ax.text(0.01, 0.5, "monitor: " + str(tables.get("monitor", "")), fontsize=7,
+                    va="center")
+            ax.set_title("s97 RET paper anchors")
+            paths.append(_save_fig(fig, f"{name}_anchors"))
+
     if name == "concealment":
         live = measurements.get("live") if isinstance(measurements, dict) else None
         live = live if isinstance(live, dict) else {}
