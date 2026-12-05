@@ -1668,6 +1668,27 @@ def _plot_known(name: str, res: dict, plt) -> List[str]:
             ax.set_title("s95 patch-selection anchors")
             paths.append(_save_fig(fig, f"{name}_anchors"))
 
+    if name == "papaspec":
+        live = measurements.get("live") if isinstance(measurements, dict) else None
+        live = live if isinstance(live, dict) else {}
+        loops = live.get("loops") if isinstance(live.get("loops"), dict) else {}
+        labs, vals = [], []
+        for k, v in loops.items():
+            if not isinstance(v, dict):
+                continue
+            hf = finite(v.get("hidden_fraction"))
+            if hf is not None:
+                labs.append("loops %s" % k)
+                vals.append(hf)
+        if labs:
+            fig, ax = plt.subplots(figsize=(5.2, 3.0))
+            ax.bar(range(len(labs)), vals, color="#4c72b0", width=0.5)
+            ax.set_xticks(range(len(labs)))
+            ax.set_xticklabels(labs)
+            ax.set_ylim(0, 1.0)
+            ax.set_title("s96 PaPaSpec hidden drafting fraction")
+            paths.append(_save_fig(fig, f"{name}_hidden"))
+
     if name == "dmtp":
         live = measurements.get("live") if isinstance(measurements, dict) else None
         live = live if isinstance(live, dict) else {}
