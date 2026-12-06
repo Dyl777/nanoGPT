@@ -1627,6 +1627,52 @@ def _plot_known(name: str, res: dict, plt) -> List[str]:
             ax.set_title("s99 PSPO live MMLU")
             paths.append(_save_fig(fig, f"{name}_pass16"))
 
+    if name == "jlensfull":
+        live = measurements.get("live") if isinstance(measurements, dict) else None
+        live = live if isinstance(live, dict) else {}
+        layers = live.get("layers") if isinstance(live.get("layers"), dict) else {}
+        if layers:
+            import numpy as _np
+            x = _np.arange(len(layers))
+            loud = [finite((v or {}).get("loud")) or 0 for v in layers.values()]
+            eos = [finite((v or {}).get("eos")) or 0 for v in layers.values()]
+            rnd = [finite((v or {}).get("random_pos")) or 0 for v in layers.values()]
+            fig, ax = plt.subplots(figsize=(6.0, 3.0))
+            ax.bar(x - 0.22, loud, width=0.22, label="loud")
+            ax.bar(x, eos, width=0.22, label="EOS")
+            ax.bar(x + 0.22, rnd, width=0.22, label="random")
+            ax.set_xticks(x)
+            ax.set_xticklabels(["layer %s" % k for k in layers])
+            ax.set_ylim(0, 1.0)
+            ax.legend(fontsize=7)
+            ax.set_title("s106 J-Lens full sweep")
+            paths.append(_save_fig(fig, f"{name}_layers"))
+
+    if name == "jlens":
+        live = measurements.get("live") if isinstance(measurements, dict) else None
+        live = live if isinstance(live, dict) else {}
+        vals = [("mean loudness", finite(live.get("mean_loudness"))),
+                ("probe acc", finite(live.get("probe_acc")))]
+        vals = [(k, v) for k, v in vals if v is not None]
+        if vals:
+            fig, ax = plt.subplots(figsize=(5.0, 3.0))
+            ax.bar(range(len(vals)), [v for _, v in vals], color="#4c72b0", width=0.5)
+            ax.set_xticks(range(len(vals)))
+            ax.set_xticklabels([k for k, _ in vals], fontsize=8)
+            ax.set_title("s106 J-Lens loudness")
+            paths.append(_save_fig(fig, f"{name}_metrics"))
+
+    if name == "jlenspaper":
+        tables = measurements.get("tables") if isinstance(measurements, dict) else None
+        tables = tables if isinstance(tables, dict) else {}
+        if isinstance(tables, dict) and tables:
+            fig, ax = plt.subplots(figsize=(6.4, 2.8))
+            ax.axis("off")
+            ax.text(0.01, 0.5, "models: " + ", ".join(tables.get("models", [])), fontsize=7,
+                    va="center")
+            ax.set_title("s106 J-Lens anchors")
+            paths.append(_save_fig(fig, f"{name}_anchors"))
+
     if name == "mgcrbench":
         runs = measurements.get("runs") if isinstance(measurements, dict) else None
         runs = runs if isinstance(runs, dict) else {}
