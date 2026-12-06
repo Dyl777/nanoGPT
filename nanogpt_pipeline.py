@@ -1648,6 +1648,36 @@ def _plot_known(name: str, res: dict, plt) -> List[str]:
             ax.set_title("s106 J-Lens full sweep")
             paths.append(_save_fig(fig, f"{name}_layers"))
 
+    if name == "firmsim":
+        live = measurements.get("live") if isinstance(measurements, dict) else None
+        live = live if isinstance(live, dict) else {}
+        levels = live.get("levels") if isinstance(live.get("levels"), dict) else {}
+        if levels:
+            labs = list(levels)
+            gaps = [finite((levels[k] or {}).get("gap")) or 0 for k in labs]
+            threats = [finite((levels[k] or {}).get("threat_rate")) or 0 for k in labs]
+            import numpy as _np
+            x = _np.arange(len(labs))
+            fig, ax = plt.subplots(figsize=(6.0, 3.0))
+            ax.bar(x - 0.18, gaps, width=0.34, label="allocation gap")
+            ax.bar(x + 0.18, threats, width=0.34, label="threat rate")
+            ax.set_xticks(x)
+            ax.set_xticklabels(["λ=%s" % k for k in labs])
+            ax.legend(fontsize=7)
+            ax.set_title("s107 language-action decoupling")
+            paths.append(_save_fig(fig, f"{name}_levels"))
+
+    if name == "firmsimpaper":
+        tables = measurements.get("tables") if isinstance(measurements, dict) else None
+        tables = tables if isinstance(tables, dict) else {}
+        if isinstance(tables, dict) and tables:
+            fig, ax = plt.subplots(figsize=(6.4, 2.8))
+            ax.axis("off")
+            ax.text(0.01, 0.5, "gap: " + str(tables.get("gap", "")), fontsize=7,
+                    va="center")
+            ax.set_title("s107 firm simulation anchors")
+            paths.append(_save_fig(fig, f"{name}_anchors"))
+
     if name == "jlens":
         live = measurements.get("live") if isinstance(measurements, dict) else None
         live = live if isinstance(live, dict) else {}
