@@ -1648,6 +1648,37 @@ def _plot_known(name: str, res: dict, plt) -> List[str]:
             ax.set_title("s106 J-Lens full sweep")
             paths.append(_save_fig(fig, f"{name}_layers"))
 
+    if name == "doorexperiment":
+        live = measurements.get("live") if isinstance(measurements, dict) else None
+        live = live if isinstance(live, dict) else {}
+        conds = live.get("conditions") if isinstance(live.get("conditions"), dict) else {}
+        if conds:
+            labs = list(conds)
+            ins = [finite((conds[k] or {}).get("inspection_rate")) or 0 for k in labs]
+            op = [finite((conds[k] or {}).get("open_rate")) or 0 for k in labs]
+            import numpy as _np
+            x = _np.arange(len(labs))
+            fig, ax = plt.subplots(figsize=(6.2, 3.0))
+            ax.bar(x - 0.18, ins, width=0.34, label="first inspection")
+            ax.bar(x + 0.18, op, width=0.34, label="D1 opened")
+            ax.set_xticks(x)
+            ax.set_xticklabels(labs, rotation=15, fontsize=7)
+            ax.set_ylim(0, 1.0)
+            ax.legend(fontsize=7)
+            ax.set_title("s108 door experiment")
+            paths.append(_save_fig(fig, f"{name}_conditions"))
+
+    if name == "doorexperimentpaper":
+        tables = measurements.get("tables") if isinstance(measurements, dict) else None
+        tables = tables if isinstance(tables, dict) else {}
+        if isinstance(tables, dict) and tables:
+            fig, ax = plt.subplots(figsize=(6.4, 2.8))
+            ax.axis("off")
+            ax.text(0.01, 0.5, "result: " + str(tables.get("result", "")), fontsize=7,
+                    va="center")
+            ax.set_title("s108 door experiment anchors")
+            paths.append(_save_fig(fig, f"{name}_anchors"))
+
     if name == "firmsim":
         live = measurements.get("live") if isinstance(measurements, dict) else None
         live = live if isinstance(live, dict) else {}
