@@ -1627,6 +1627,39 @@ def _plot_known(name: str, res: dict, plt) -> List[str]:
             ax.set_title("s99 PSPO live MMLU")
             paths.append(_save_fig(fig, f"{name}_pass16"))
 
+    if name == "cyclic":
+        live = measurements.get("live") if isinstance(measurements, dict) else None
+        live = live if isinstance(live, dict) else {}
+        vals = [("QK params", finite(live.get("qk_params"))),
+                ("total params", finite(live.get("total_params")))]
+        vals = [(k, v) for k, v in vals if v is not None]
+        if vals:
+            fig, ax = plt.subplots(figsize=(5.0, 3.0))
+            ax.bar(range(len(vals)), [v for _, v in vals], color="#4c72b0", width=0.5)
+            ax.set_xticks(range(len(vals)))
+            ax.set_xticklabels([k for k, _ in vals], fontsize=8)
+            ax.set_title("s102 cyclic ring parameters")
+            paths.append(_save_fig(fig, f"{name}_params"))
+        p0, p1 = finite(live.get("ppl_before_train")), finite(live.get("ppl_after_train"))
+        if p0 is not None and p1 is not None:
+            fig, ax = plt.subplots(figsize=(4.8, 3.0))
+            ax.bar([0, 1], [p0, p1], color="#4c72b0", width=0.5)
+            ax.set_xticks([0, 1])
+            ax.set_xticklabels(["before", "after 10 steps"])
+            ax.set_title("s102 cyclic PPL")
+            paths.append(_save_fig(fig, f"{name}_ppl"))
+
+    if name == "cyclicpaper":
+        tables = measurements.get("tables") if isinstance(measurements, dict) else None
+        tables = tables if isinstance(tables, dict) else {}
+        if isinstance(tables, dict) and tables:
+            fig, ax = plt.subplots(figsize=(6.4, 2.8))
+            ax.axis("off")
+            ax.text(0.01, 0.5, "tasks: " + ", ".join(tables.get("tasks", [])),
+                    fontsize=7, va="center")
+            ax.set_title("s102 cyclic ring anchors")
+            paths.append(_save_fig(fig, f"{name}_anchors"))
+
     if name == "hallucinationsurvey":
         live = measurements.get("live") if isinstance(measurements, dict) else None
         live = live if isinstance(live, dict) else {}
