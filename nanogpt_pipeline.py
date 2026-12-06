@@ -1627,6 +1627,36 @@ def _plot_known(name: str, res: dict, plt) -> List[str]:
             ax.set_title("s99 PSPO live MMLU")
             paths.append(_save_fig(fig, f"{name}_pass16"))
 
+    if name == "js2":
+        live = measurements.get("live") if isinstance(measurements, dict) else None
+        live = live if isinstance(live, dict) else {}
+        rows = live.get("policies") if isinstance(live.get("policies"), dict) else live.get("avg_jct")
+        rows = rows if isinstance(rows, dict) else {}
+        labs, vals = [], []
+        for k, v in rows.items():
+            j = v.get("avg_jct") if isinstance(v, dict) else finite(v)
+            if finite(j) is not None:
+                labs.append(k); vals.append(finite(j))
+        if labs:
+            fig, ax = plt.subplots(figsize=(5.6, 3.0))
+            ax.bar(range(len(labs)), vals, color="#4c72b0", width=0.5)
+            ax.set_xticks(range(len(labs)))
+            ax.set_xticklabels(labs, rotation=15, fontsize=8)
+            ax.set_ylabel("average JCT")
+            ax.set_title("s103 JS2 live scheduler")
+            paths.append(_save_fig(fig, f"{name}_jct"))
+
+    if name == "js2paper":
+        tables = measurements.get("tables") if isinstance(measurements, dict) else None
+        tables = tables if isinstance(tables, dict) else {}
+        if isinstance(tables, dict) and tables:
+            fig, ax = plt.subplots(figsize=(6.4, 2.8))
+            ax.axis("off")
+            ax.text(0.01, 0.5, "speedup: " + str(tables.get("speedup", "")), fontsize=7,
+                    va="center")
+            ax.set_title("s103 JS2 paper anchors")
+            paths.append(_save_fig(fig, f"{name}_anchors"))
+
     if name == "cyclic":
         live = measurements.get("live") if isinstance(measurements, dict) else None
         live = live if isinstance(live, dict) else {}
