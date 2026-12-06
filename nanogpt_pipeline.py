@@ -1627,6 +1627,46 @@ def _plot_known(name: str, res: dict, plt) -> List[str]:
             ax.set_title("s99 PSPO live MMLU")
             paths.append(_save_fig(fig, f"{name}_pass16"))
 
+    if name == "difficultyprobeofficial":
+        live = measurements.get("live") if isinstance(measurements, dict) else None
+        live = live if isinstance(live, dict) else {}
+        vals = [("accuracy", finite(live.get("accuracy"))),
+                ("AUC", finite(live.get("auc"))),
+                ("Spearman", finite(live.get("spearman")))]
+        vals = [(k, v) for k, v in vals if v is not None]
+        if vals:
+            fig, ax = plt.subplots(figsize=(5.0, 3.0))
+            ax.bar(range(len(vals)), [v for _, v in vals], color="#4c72b0", width=0.5)
+            ax.set_xticks(range(len(vals)))
+            ax.set_xticklabels([k for k, _ in vals], fontsize=8)
+            ax.set_ylim(-1, 1)
+            ax.set_title("s104 official AIMO labels")
+            paths.append(_save_fig(fig, f"{name}_metrics"))
+
+    if name == "difficultyprobe":
+        live = measurements.get("live") if isinstance(measurements, dict) else None
+        live = live if isinstance(live, dict) else {}
+        rho = finite(live.get("spearman"))
+        if rho is not None:
+            fig, ax = plt.subplots(figsize=(4.6, 3.0))
+            ax.bar([0], [rho], color="#4c72b0", width=0.4)
+            ax.set_xticks([0])
+            ax.set_xticklabels(["held-out rho"])
+            ax.set_ylim(-1, 1)
+            ax.set_title("s104 difficulty probe")
+            paths.append(_save_fig(fig, f"{name}_rho"))
+
+    if name == "difficultyprobepaper":
+        tables = measurements.get("tables") if isinstance(measurements, dict) else None
+        tables = tables if isinstance(tables, dict) else {}
+        if isinstance(tables, dict) and tables:
+            fig, ax = plt.subplots(figsize=(6.4, 2.8))
+            ax.axis("off")
+            ax.text(0.01, 0.5, "official: " + str(tables.get("official", "")), fontsize=7,
+                    va="center")
+            ax.set_title("s104 difficulty probe anchors")
+            paths.append(_save_fig(fig, f"{name}_anchors"))
+
     if name == "js2":
         live = measurements.get("live") if isinstance(measurements, dict) else None
         live = live if isinstance(live, dict) else {}
