@@ -1627,6 +1627,67 @@ def _plot_known(name: str, res: dict, plt) -> List[str]:
             ax.set_title("s99 PSPO live MMLU")
             paths.append(_save_fig(fig, f"{name}_pass16"))
 
+    if name == "mgcrbench":
+        runs = measurements.get("runs") if isinstance(measurements, dict) else None
+        runs = runs if isinstance(runs, dict) else {}
+        labs, vals = [], []
+        for k, v in runs.items():
+            nd = finite((v or {}).get("mean_ndcg10")) if isinstance(v, dict) else None
+            if nd is not None:
+                labs.append(k); vals.append(nd)
+        if labs:
+            fig, ax = plt.subplots(figsize=(7.0, 3.0))
+            ax.bar(range(len(labs)), vals, color="#4c72b0", width=0.6)
+            ax.set_xticks(range(len(labs)))
+            ax.set_xticklabels(labs, rotation=25, fontsize=7)
+            ax.set_ylim(0, 1.0)
+            ax.set_title("s105 MGCR BM25 vs dense")
+            paths.append(_save_fig(fig, f"{name}_ndcg"))
+
+    if name == "mgcrsuite":
+        cols = measurements.get("collections") if isinstance(measurements, dict) else None
+        cols = cols if isinstance(cols, dict) else {}
+        labs, vals = [], []
+        for c, v in cols.items():
+            live = (v or {}).get("live") if isinstance(v, dict) else None
+            nd = finite((live or {}).get("mean_ndcg10"))
+            if nd is not None:
+                labs.append(c); vals.append(nd)
+        if labs:
+            fig, ax = plt.subplots(figsize=(5.4, 3.0))
+            ax.bar(range(len(labs)), vals, color="#4c72b0", width=0.5)
+            ax.set_xticks(range(len(labs)))
+            ax.set_xticklabels(labs)
+            ax.set_ylim(0, 1.0)
+            ax.set_title("s105 MGCR collections nDCG@10")
+            paths.append(_save_fig(fig, f"{name}_ndcg"))
+
+    if name == "mgcr":
+        live = measurements.get("live") if isinstance(measurements, dict) else None
+        live = live if isinstance(live, dict) else {}
+        vals = [("prefix", finite(live.get("mean_prefix"))),
+                ("nDCG@10", finite(live.get("mean_ndcg10")))]
+        vals = [(k, v) for k, v in vals if v is not None]
+        if vals:
+            fig, ax = plt.subplots(figsize=(4.8, 3.0))
+            ax.bar(range(len(vals)), [v for _, v in vals], color="#4c72b0", width=0.5)
+            ax.set_xticks(range(len(vals)))
+            ax.set_xticklabels([k for k, _ in vals], fontsize=8)
+            ax.set_ylim(0, max(10.0, max(v for _, v in vals) * 1.2))
+            ax.set_title("s105 MGCR SciFact")
+            paths.append(_save_fig(fig, f"{name}_metrics"))
+
+    if name == "mgcrpaper":
+        tables = measurements.get("tables") if isinstance(measurements, dict) else None
+        tables = tables if isinstance(tables, dict) else {}
+        if isinstance(tables, dict) and tables:
+            fig, ax = plt.subplots(figsize=(6.4, 2.8))
+            ax.axis("off")
+            ax.text(0.01, 0.5, "result: " + str(tables.get("result", "")), fontsize=7,
+                    va="center")
+            ax.set_title("s105 MGCR anchors")
+            paths.append(_save_fig(fig, f"{name}_anchors"))
+
     if name == "difficultyprobeofficial":
         live = measurements.get("live") if isinstance(measurements, dict) else None
         live = live if isinstance(live, dict) else {}
