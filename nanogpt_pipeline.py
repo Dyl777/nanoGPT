@@ -1648,6 +1648,46 @@ def _plot_known(name: str, res: dict, plt) -> List[str]:
             ax.set_title("s106 J-Lens full sweep")
             paths.append(_save_fig(fig, f"{name}_layers"))
 
+    if name == "undercurrentprod":
+        live = measurements.get("live") if isinstance(measurements, dict) else None
+        live = live if isinstance(live, dict) else {}
+        vals = [("agents", finite(live.get("agents"))),
+                ("requests", finite(live.get("requests"))),
+                ("records", finite(live.get("records")))]
+        vals = [(k, v) for k, v in vals if v is not None]
+        if vals:
+            fig, ax = plt.subplots(figsize=(4.8, 3.0))
+            ax.bar(range(len(vals)), [v for _, v in vals], color="#4c72b0", width=0.5)
+            ax.set_xticks(range(len(vals)))
+            ax.set_xticklabels([k for k, _ in vals], fontsize=8)
+            ax.set_title("s109 Undercurrent multi-agent")
+            paths.append(_save_fig(fig, f"{name}_agents"))
+
+    if name == "undercurrent":
+        live = measurements.get("live") if isinstance(measurements, dict) else None
+        live = live if isinstance(live, dict) else {}
+        vals = [("baseline ms", finite(live.get("baseline_ms"))),
+                ("probed ms", finite(live.get("probed_ms")))]
+        vals = [(k, v) for k, v in vals if v is not None]
+        if vals:
+            fig, ax = plt.subplots(figsize=(5.0, 3.0))
+            ax.bar(range(len(vals)), [v for _, v in vals], color="#4c72b0", width=0.5)
+            ax.set_xticks(range(len(vals)))
+            ax.set_xticklabels([k for k, _ in vals], fontsize=8)
+            ax.set_title("s109 Undercurrent overhead")
+            paths.append(_save_fig(fig, f"{name}_latency"))
+
+    if name == "undercurrentpaper":
+        tables = measurements.get("tables") if isinstance(measurements, dict) else None
+        tables = tables if isinstance(tables, dict) else {}
+        if isinstance(tables, dict) and tables:
+            fig, ax = plt.subplots(figsize=(6.4, 2.8))
+            ax.axis("off")
+            ax.text(0.01, 0.5, "backends: " + ", ".join(tables.get("backends", [])),
+                    fontsize=7, va="center")
+            ax.set_title("s109 Undercurrent anchors")
+            paths.append(_save_fig(fig, f"{name}_anchors"))
+
     if name == "doorexperiment":
         live = measurements.get("live") if isinstance(measurements, dict) else None
         live = live if isinstance(live, dict) else {}
