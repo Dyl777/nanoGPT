@@ -1648,6 +1648,52 @@ def _plot_known(name: str, res: dict, plt) -> List[str]:
             ax.set_title("s106 J-Lens full sweep")
             paths.append(_save_fig(fig, f"{name}_layers"))
 
+    if name == "ntpcompare":
+        live = measurements.get("live") if isinstance(measurements, dict) else None
+        live = live if isinstance(live, dict) else {}
+        rows = live.get("rows") if isinstance(live.get("rows"), list) else []
+        if rows:
+            xs = [r.get("alpha") for r in rows]
+            q1 = [finite(r.get("theory_Q1")) or 0 for r in rows]
+            ce = [finite(r.get("live_ce")) or 0 for r in rows]
+            fig, ax = plt.subplots(figsize=(5.6, 3.0))
+            ax.plot(xs, q1, marker="o", label="theory Q1")
+            ax.plot(xs, ce, marker="s", label="live CE")
+            ax.set_xlabel("alpha")
+            ax.legend(fontsize=7)
+            ax.set_title("s112 theory vs live (trend only)")
+            paths.append(_save_fig(fig, f"{name}_compare"))
+
+    if name == "ntplive":
+        live = measurements.get("live") if isinstance(measurements, dict) else None
+        live = live if isinstance(live, dict) else {}
+        rows = live.get("rows") if isinstance(live.get("rows"), list) else []
+        if rows:
+            labs = ["a%s_c%s" % (r.get("alpha"), r.get("ctx")) for r in rows]
+            stu = [finite(r.get("student_ce")) or 0 for r in rows]
+            tea = [finite(r.get("teacher_ce")) or 0 for r in rows]
+            import numpy as _np
+            x = _np.arange(len(labs))
+            fig, ax = plt.subplots(figsize=(6.4, 3.0))
+            ax.bar(x - 0.18, stu, width=0.34, label="student CE")
+            ax.bar(x + 0.18, tea, width=0.34, label="teacher CE")
+            ax.set_xticks(x)
+            ax.set_xticklabels(labs, rotation=25, fontsize=6)
+            ax.legend(fontsize=7)
+            ax.set_title("s112 live teacher/student")
+            paths.append(_save_fig(fig, f"{name}_ce"))
+
+    if name == "ntplivepaper":
+        tables = measurements.get("tables") if isinstance(measurements, dict) else None
+        tables = tables if isinstance(tables, dict) else {}
+        if isinstance(tables, dict) and tables:
+            fig, ax = plt.subplots(figsize=(6.4, 2.8))
+            ax.axis("off")
+            ax.text(0.01, 0.5, "theory: " + str(tables.get("theory", "")), fontsize=7,
+                    va="center")
+            ax.set_title("s112 NTP anchors")
+            paths.append(_save_fig(fig, f"{name}_anchors"))
+
     if name == "ntptheory":
         live = measurements.get("live") if isinstance(measurements, dict) else None
         live = live if isinstance(live, dict) else {}
