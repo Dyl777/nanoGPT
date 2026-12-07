@@ -1648,6 +1648,32 @@ def _plot_known(name: str, res: dict, plt) -> List[str]:
             ax.set_title("s106 J-Lens full sweep")
             paths.append(_save_fig(fig, f"{name}_layers"))
 
+    if name == "samplecomplexity":
+        live = measurements.get("live") if isinstance(measurements, dict) else None
+        live = live if isinstance(live, dict) else {}
+        rows = live.get("bounds") if isinstance(live.get("bounds"), list) else []
+        reg = [r for r in rows if r.get("class") == "regular" and r.get("k") == 0]
+        if reg:
+            labs = ["f=%s" % r.get("f") for r in reg]
+            vals = [finite(r.get("bound")) or 0 for r in reg]
+            fig, ax = plt.subplots(figsize=(5.0, 3.0))
+            ax.bar(range(len(labs)), vals, color="#4c72b0", width=0.5)
+            ax.set_xticks(range(len(labs)))
+            ax.set_xticklabels(labs)
+            ax.set_title("s113 regular sample bound vs feedback")
+            paths.append(_save_fig(fig, f"{name}_bounds"))
+
+    if name == "samplecomplexitypaper":
+        tables = measurements.get("tables") if isinstance(measurements, dict) else None
+        tables = tables if isinstance(tables, dict) else {}
+        if isinstance(tables, dict) and tables:
+            fig, ax = plt.subplots(figsize=(6.4, 2.8))
+            ax.axis("off")
+            ax.text(0.01, 0.5, "regular: " + str(tables.get("regular", "")), fontsize=7,
+                    va="center")
+            ax.set_title("s113 sample complexity anchors")
+            paths.append(_save_fig(fig, f"{name}_anchors"))
+
     if name == "ntpcompare":
         live = measurements.get("live") if isinstance(measurements, dict) else None
         live = live if isinstance(live, dict) else {}
