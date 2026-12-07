@@ -1648,6 +1648,93 @@ def _plot_known(name: str, res: dict, plt) -> List[str]:
             ax.set_title("s106 J-Lens full sweep")
             paths.append(_save_fig(fig, f"{name}_layers"))
 
+    if name == "vladissociation":
+        live = measurements.get("live") if isinstance(measurements, dict) else None
+        live = live if isinstance(live, dict) else {}
+        vals = [("plan flip", finite(live.get("plan_flip_rate"))),
+                ("action flip", finite(live.get("action_flip_rate")))]
+        vals = [(k, v) for k, v in vals if v is not None]
+        if vals:
+            fig, ax = plt.subplots(figsize=(4.8, 3.0))
+            ax.bar(range(len(vals)), [v for _, v in vals], color="#4c72b0", width=0.5)
+            ax.set_xticks(range(len(vals)))
+            ax.set_xticklabels([k for k, _ in vals], fontsize=8)
+            ax.set_ylim(0, 1.0)
+            ax.set_title("s114 verbal-motor dissociation")
+            paths.append(_save_fig(fig, f"{name}_flips"))
+
+    if name == "vlareaches":
+        live = measurements.get("live") if isinstance(measurements, dict) else None
+        live = live if isinstance(live, dict) else {}
+        vals = [("plan flip", finite(live.get("plan_flip_rate"))),
+                ("reach redirect", finite(live.get("reach_redirect_rate"))),
+                ("reach success", finite(live.get("reach_success")))]
+        vals = [(k, v) for k, v in vals if v is not None]
+        if vals:
+            fig, ax = plt.subplots(figsize=(5.4, 3.0))
+            ax.bar(range(len(vals)), [v for _, v in vals], color="#4c72b0", width=0.5)
+            ax.set_xticks(range(len(vals)))
+            ax.set_xticklabels([k for k, _ in vals], fontsize=8)
+            ax.set_ylim(0, 1.0)
+            ax.set_title("s114 GDN reach protocol")
+            paths.append(_save_fig(fig, f"{name}_reaches"))
+
+    if name == "vladissociationpaper":
+        tables = measurements.get("tables") if isinstance(measurements, dict) else None
+        tables = tables if isinstance(tables, dict) else {}
+        if isinstance(tables, dict) and tables:
+            fig, ax = plt.subplots(figsize=(6.4, 2.8))
+            ax.axis("off")
+            ax.text(0.01, 0.5, "finding: " + str(tables.get("finding", "")), fontsize=7,
+                    va="center")
+            ax.set_title("s114 VLA anchors")
+            paths.append(_save_fig(fig, f"{name}_anchors"))
+
+    if name == "irreduciblerl":
+        live = measurements.get("live") if isinstance(measurements, dict) else None
+        live = live if isinstance(live, dict) else {}
+        p = live.get("pass_at_k") if isinstance(live.get("pass_at_k"), dict) else {}
+        labs, vals = [], []
+        for k, v in p.items():
+            if finite(v) is not None:
+                labs.append(k); vals.append(v)
+        if labs:
+            fig, ax = plt.subplots(figsize=(5.4, 3.0))
+            ax.bar(range(len(labs)), vals, color="#4c72b0", width=0.5)
+            ax.set_xticks(range(len(labs)))
+            ax.set_xticklabels(labs, fontsize=8)
+            ax.set_ylim(0, 1.0)
+            ax.set_title("s115 SFT + GRPO/PPO pass@k")
+            paths.append(_save_fig(fig, f"{name}_passatk"))
+
+    if name == "irreduciblesupervision":
+        live = measurements.get("live") if isinstance(measurements, dict) else None
+        live = live if isinstance(live, dict) else {}
+        p = live.get("pass_at_k") if isinstance(live.get("pass_at_k"), dict) else {}
+        labs, vals = [], []
+        for k, v in p.items():
+            if finite(v) is not None:
+                labs.append(k); vals.append(v)
+        if labs:
+            fig, ax = plt.subplots(figsize=(5.4, 3.0))
+            ax.bar(range(len(labs)), vals, color="#4c72b0", width=0.5)
+            ax.set_xticks(range(len(labs)))
+            ax.set_xticklabels(labs, fontsize=8)
+            ax.set_ylim(0, 1.0)
+            ax.set_title("s115 irreducible supervision pass@k")
+            paths.append(_save_fig(fig, f"{name}_passatk"))
+
+    if name == "irreduciblesupervisionpaper":
+        tables = measurements.get("tables") if isinstance(measurements, dict) else None
+        tables = tables if isinstance(tables, dict) else {}
+        if isinstance(tables, dict) and tables:
+            fig, ax = plt.subplots(figsize=(6.4, 2.8))
+            ax.axis("off")
+            ax.text(0.01, 0.5, "result: " + str(tables.get("result", "")), fontsize=7,
+                    va="center")
+            ax.set_title("s115 irreducible supervision anchors")
+            paths.append(_save_fig(fig, f"{name}_anchors"))
+
     if name == "samplecomplexity":
         live = measurements.get("live") if isinstance(measurements, dict) else None
         live = live if isinstance(live, dict) else {}
