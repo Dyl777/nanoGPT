@@ -1648,6 +1648,34 @@ def _plot_known(name: str, res: dict, plt) -> List[str]:
             ax.set_title("s106 J-Lens full sweep")
             paths.append(_save_fig(fig, f"{name}_layers"))
 
+    if name == "ntptheory":
+        live = measurements.get("live") if isinstance(measurements, dict) else None
+        live = live if isinstance(live, dict) else {}
+        rows = live.get("rows") if isinstance(live.get("rows"), list) else []
+        if rows:
+            xs = [r.get("alpha") for r in rows]
+            q1 = [finite(r.get("Q1")) or 0 for r in rows]
+            emp = [finite(r.get("empirical")) or 0 for r in rows]
+            fig, ax = plt.subplots(figsize=(5.6, 3.0))
+            ax.plot(xs, q1, marker="o", label="Bayes Q1")
+            ax.plot(xs, emp, marker="s", label="simulation")
+            ax.set_xlabel("alpha = P/D")
+            ax.set_ylabel("test error")
+            ax.legend(fontsize=7)
+            ax.set_title("s112 NTP theory")
+            paths.append(_save_fig(fig, f"{name}_curve"))
+
+    if name == "ntptheorypaper":
+        tables = measurements.get("tables") if isinstance(measurements, dict) else None
+        tables = tables if isinstance(tables, dict) else {}
+        if isinstance(tables, dict) and tables:
+            fig, ax = plt.subplots(figsize=(6.4, 2.8))
+            ax.axis("off")
+            ax.text(0.01, 0.5, "theory: " + str(tables.get("theory", "")), fontsize=7,
+                    va="center")
+            ax.set_title("s112 NTP anchors")
+            paths.append(_save_fig(fig, f"{name}_anchors"))
+
     if name == "conceptstructure":
         live = measurements.get("live") if isinstance(measurements, dict) else None
         live = live if isinstance(live, dict) else {}
