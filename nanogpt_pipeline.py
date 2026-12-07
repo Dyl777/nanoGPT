@@ -1648,6 +1648,69 @@ def _plot_known(name: str, res: dict, plt) -> List[str]:
             ax.set_title("s106 J-Lens full sweep")
             paths.append(_save_fig(fig, f"{name}_layers"))
 
+    if name == "scopedrevisionfull":
+        live = measurements.get("live") if isinstance(measurements, dict) else None
+        live = live if isinstance(live, dict) else {}
+        coh = live.get("cohorts") if isinstance(live.get("cohorts"), dict) else {}
+        labs, vals = [], []
+        for c, conds in coh.items():
+            for cond, m in (conds or {}).items():
+                acc = finite((m or {}).get("revised_acc"))
+                if acc is not None:
+                    labs.append("%s/%s" % (c, cond)); vals.append(acc)
+        if labs:
+            fig, ax = plt.subplots(figsize=(7.0, 3.0))
+            ax.bar(range(len(labs)), vals, color="#4c72b0", width=0.6)
+            ax.set_xticks(range(len(labs)))
+            ax.set_xticklabels(labs, rotation=25, fontsize=6)
+            ax.set_ylim(0, 1.0)
+            ax.set_title("s110 full cohorts")
+            paths.append(_save_fig(fig, f"{name}_accuracy"))
+
+    if name == "scopedrevision":
+        live = measurements.get("live") if isinstance(measurements, dict) else None
+        live = live if isinstance(live, dict) else {}
+        rows = live.get("datasets") if isinstance(live.get("datasets"), dict) else {}
+        labs, vals = [], []
+        for ds, conds in rows.items():
+            for cond, m in (conds or {}).items():
+                acc = finite((m or {}).get("revised_acc"))
+                if acc is not None:
+                    labs.append("%s/%s" % (ds, cond)); vals.append(acc)
+        if labs:
+            fig, ax = plt.subplots(figsize=(6.4, 3.0))
+            ax.bar(range(len(labs)), vals, color="#4c72b0", width=0.5)
+            ax.set_xticks(range(len(labs)))
+            ax.set_xticklabels(labs, rotation=20, fontsize=7)
+            ax.set_ylim(0, 1.0)
+            ax.set_title("s110 paired revision accuracy")
+            paths.append(_save_fig(fig, f"{name}_accuracy"))
+
+    if name == "scopedfeedback":
+        live = measurements.get("live") if isinstance(measurements, dict) else None
+        live = live if isinstance(live, dict) else {}
+        vals = [("raw", finite(live.get("raw_feedback"))),
+                ("scoped", finite(live.get("scoped_feedback")))]
+        vals = [(k, v) for k, v in vals if v is not None]
+        if vals:
+            fig, ax = plt.subplots(figsize=(4.8, 3.0))
+            ax.bar(range(len(vals)), [v for _, v in vals], color="#4c72b0", width=0.5)
+            ax.set_xticks(range(len(vals)))
+            ax.set_xticklabels([k for k, _ in vals], fontsize=8)
+            ax.set_title("s110 scoped arithmetic feedback")
+            paths.append(_save_fig(fig, f"{name}_counts"))
+
+    if name == "scopedfeedbackpaper":
+        tables = measurements.get("tables") if isinstance(measurements, dict) else None
+        tables = tables if isinstance(tables, dict) else {}
+        if isinstance(tables, dict) and tables:
+            fig, ax = plt.subplots(figsize=(6.4, 2.8))
+            ax.axis("off")
+            ax.text(0.01, 0.5, "reduction: " + str(tables.get("feedback_reduction", "")),
+                    fontsize=7, va="center")
+            ax.set_title("s110 scoped feedback anchors")
+            paths.append(_save_fig(fig, f"{name}_anchors"))
+
     if name == "undercurrentprod":
         live = measurements.get("live") if isinstance(measurements, dict) else None
         live = live if isinstance(live, dict) else {}
