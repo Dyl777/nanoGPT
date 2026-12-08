@@ -1690,6 +1690,109 @@ def _plot_known(name: str, res: dict, plt) -> List[str]:
             ax.set_title("s114 VLA anchors")
             paths.append(_save_fig(fig, f"{name}_anchors"))
 
+    if name == "confidencereaders":
+        live = measurements.get("live") if isinstance(measurements, dict) else None
+        live = live if isinstance(live, dict) else {}
+        r = live.get("readers_auroc") if isinstance(live.get("readers_auroc"), dict) else {}
+        labs = [k for k in ("confidence", "ptrue", "probe") if finite(r.get(k)) is not None]
+        vals = [finite(r.get(k)) for k in labs if finite(r.get(k)) is not None]
+        if labs:
+            fig, ax = plt.subplots(figsize=(5.0, 3.0))
+            ax.bar(range(len(labs)), vals, color="#4c72b0", width=0.5)
+            ax.set_xticks(range(len(labs)))
+            ax.set_xticklabels(labs, fontsize=8)
+            ax.set_ylim(0, 1.0)
+            ax.set_title("s117 lucky-answer readers")
+            paths.append(_save_fig(fig, f"{name}_auroc"))
+
+    if name == "confidencewikifull":
+        live = measurements.get("live") if isinstance(measurements, dict) else None
+        live = live if isinstance(live, dict) else {}
+        vals = [("direct AUROC", finite(live.get("direct_auroc"))),
+                ("film AUROC", finite(live.get("film_auroc"))),
+                ("direct acc", finite(live.get("direct_acc"))),
+                ("film acc", finite(live.get("film_acc")))]
+        vals = [(k, v) for k, v in vals if v is not None]
+        if vals:
+            fig, ax = plt.subplots(figsize=(5.2, 3.0))
+            ax.bar(range(len(vals)), [v for _, v in vals], color="#4c72b0", width=0.5)
+            ax.set_xticks(range(len(vals)))
+            ax.set_xticklabels([k for k, _ in vals], rotation=20, fontsize=7)
+            ax.set_ylim(0, 1.0)
+            ax.set_title("s117 full Wikipedia cohort")
+            paths.append(_save_fig(fig, f"{name}_metrics"))
+
+    if name == "confidencewiki":
+        live = measurements.get("live") if isinstance(measurements, dict) else None
+        live = live if isinstance(live, dict) else {}
+        vals = [("direct AUROC", finite(live.get("direct_auroc"))),
+                ("film AUROC", finite(live.get("film_auroc")))]
+        vals = [(k, v) for k, v in vals if v is not None]
+        if vals:
+            fig, ax = plt.subplots(figsize=(4.8, 3.0))
+            ax.bar(range(len(vals)), [v for _, v in vals], color="#4c72b0", width=0.5)
+            ax.set_xticks(range(len(vals)))
+            ax.set_xticklabels([k for k, _ in vals], fontsize=8)
+            ax.set_ylim(0, 1.0)
+            ax.set_title("s117 Wikipedia framing")
+            paths.append(_save_fig(fig, f"{name}_auroc"))
+
+    if name == "confidencetrace":
+        live = measurements.get("live") if isinstance(measurements, dict) else None
+        live = live if isinstance(live, dict) else {}
+        vals = [("lucky rate", finite(live.get("lucky_rate"))),
+                ("correct rate", finite(live.get("correct_rate"))),
+                ("AUROC", finite(live.get("auroc_lucky_vs_twin"))),
+                ("gate recovery", finite(live.get("gate_recovery_vs_oracle")))]
+        vals = [(k, v) for k, v in vals if v is not None]
+        if vals:
+            fig, ax = plt.subplots(figsize=(5.8, 3.0))
+            ax.bar(range(len(vals)), [v for _, v in vals], color="#4c72b0", width=0.5)
+            ax.set_xticks(range(len(vals)))
+            ax.set_xticklabels([k for k, _ in vals], rotation=20, fontsize=7)
+            ax.set_title("s117 lucky answer trace")
+            paths.append(_save_fig(fig, f"{name}_metrics"))
+
+    if name == "confidencetracepaper":
+        tables = measurements.get("tables") if isinstance(measurements, dict) else None
+        tables = tables if isinstance(tables, dict) else {}
+        if isinstance(tables, dict) and tables:
+            fig, ax = plt.subplots(figsize=(6.4, 2.8))
+            ax.axis("off")
+            ax.text(0.01, 0.5, "AUROC: " + str(tables.get("auroc", "")), fontsize=7,
+                    va="center")
+            ax.set_title("s117 lucky answer anchors")
+            paths.append(_save_fig(fig, f"{name}_anchors"))
+
+    if name == "abstentionopsd":
+        live = measurements.get("live") if isinstance(measurements, dict) else None
+        live = live if isinstance(live, dict) else {}
+        before = live.get("before") if isinstance(live.get("before"), dict) else {}
+        after = live.get("after") if isinstance(live.get("after"), dict) else {}
+        vals = [("abstain before", finite(before.get("abstain"))),
+                ("abstain after", finite(after.get("abstain"))),
+                ("override before", finite(before.get("override"))),
+                ("override after", finite(after.get("override")))]
+        vals = [(k, v) for k, v in vals if v is not None]
+        if vals:
+            fig, ax = plt.subplots(figsize=(5.6, 3.0))
+            ax.bar(range(len(vals)), [v for _, v in vals], color="#4c72b0", width=0.5)
+            ax.set_xticks(range(len(vals)))
+            ax.set_xticklabels([k for k, _ in vals], rotation=20, fontsize=7)
+            ax.set_title("s116 AbstentionOPSD")
+            paths.append(_save_fig(fig, f"{name}_abstain"))
+
+    if name == "abstentionopsdpaper":
+        tables = measurements.get("tables") if isinstance(measurements, dict) else None
+        tables = tables if isinstance(tables, dict) else {}
+        if isinstance(tables, dict) and tables:
+            fig, ax = plt.subplots(figsize=(6.4, 2.8))
+            ax.axis("off")
+            ax.text(0.01, 0.5, "result: " + str(tables.get("result", "")), fontsize=7,
+                    va="center")
+            ax.set_title("s116 AbstentionOPSD anchors")
+            paths.append(_save_fig(fig, f"{name}_anchors"))
+
     if name == "irreduciblerl":
         live = measurements.get("live") if isinstance(measurements, dict) else None
         live = live if isinstance(live, dict) else {}
