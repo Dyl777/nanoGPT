@@ -1690,6 +1690,49 @@ def _plot_known(name: str, res: dict, plt) -> List[str]:
             ax.set_title("s114 VLA anchors")
             paths.append(_save_fig(fig, f"{name}_anchors"))
 
+    if name == "semanticsensitivity":
+        live = measurements.get("live") if isinstance(measurements, dict) else None
+        live = live if isinstance(live, dict) else {}
+        f = live.get("factual") if isinstance(live.get("factual"), dict) else {}
+        l = live.get("logical") if isinstance(live.get("logical"), dict) else {}
+        vals = [("factual SS", finite(f.get("ss"))), ("logical SS", finite(l.get("ss"))),
+                ("factual CR", finite(f.get("cr"))), ("logical CR", finite(l.get("cr")))]
+        vals = [(k, v) for k, v in vals if v is not None]
+        if vals:
+            fig, ax = plt.subplots(figsize=(5.6, 3.0))
+            ax.bar(range(len(vals)), [v for _, v in vals], color="#4c72b0", width=0.5)
+            ax.set_xticks(range(len(vals)))
+            ax.set_xticklabels([k for k, _ in vals], rotation=20, fontsize=7)
+            ax.set_title("s122 semantic sensitivity")
+            paths.append(_save_fig(fig, f"{name}_metrics"))
+
+    if name == "ssdepthanchor":
+        live = measurements.get("live") if isinstance(measurements, dict) else None
+        live = live if isinstance(live, dict) else {}
+        rows = live.get("by_depth") if isinstance(live.get("by_depth"), dict) else {}
+        if rows:
+            xs = sorted(rows, key=lambda d: int(d))
+            acc = [finite((rows[d] or {}).get("acc")) or 0 for d in xs]
+            ss = [finite((rows[d] or {}).get("ss")) or 0 for d in xs]
+            fig, ax = plt.subplots(figsize=(6.0, 3.0))
+            ax.plot([int(d) for d in xs], acc, marker="o", label="accuracy")
+            ax.plot([int(d) for d in xs], ss, marker="s", label="SS")
+            ax.set_xlabel("negation depth")
+            ax.legend(fontsize=7)
+            ax.set_title("s122 depth anchoring")
+            paths.append(_save_fig(fig, f"{name}_depth"))
+
+    if name == "semanticsensitivitypaper":
+        tables = measurements.get("tables") if isinstance(measurements, dict) else None
+        tables = tables if isinstance(tables, dict) else {}
+        if isinstance(tables, dict) and tables:
+            fig, ax = plt.subplots(figsize=(6.4, 2.8))
+            ax.axis("off")
+            ax.text(0.01, 0.5, "finding: " + str(tables.get("finding", "")), fontsize=7,
+                    va="center")
+            ax.set_title("s122 semantic sensitivity anchors")
+            paths.append(_save_fig(fig, f"{name}_anchors"))
+
     if name == "algescope":
         live = measurements.get("live") if isinstance(measurements, dict) else None
         live = live if isinstance(live, dict) else {}
