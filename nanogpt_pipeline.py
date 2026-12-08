@@ -1690,6 +1690,37 @@ def _plot_known(name: str, res: dict, plt) -> List[str]:
             ax.set_title("s114 VLA anchors")
             paths.append(_save_fig(fig, f"{name}_anchors"))
 
+    if name == "algescope":
+        live = measurements.get("live") if isinstance(measurements, dict) else None
+        live = live if isinstance(live, dict) else {}
+        before = live.get("pass_before") if isinstance(live.get("pass_before"), dict) else {}
+        after = live.get("pass_after") if isinstance(live.get("pass_after"), dict) else {}
+        labs, b, a = [], [], []
+        for k in ("id", "ood"):
+            if finite(before.get(k)) is not None and finite(after.get(k)) is not None:
+                labs.append(k); b.append(before[k]); a.append(after[k])
+        if labs:
+            import numpy as _np
+            x = _np.arange(len(labs))
+            fig, ax = plt.subplots(figsize=(4.8, 3.0))
+            ax.bar(x - 0.18, b, width=0.34, label="pre-RL")
+            ax.bar(x + 0.18, a, width=0.34, label="post-RL")
+            ax.set_xticks(x); ax.set_xticklabels(labs)
+            ax.set_ylim(0, 1.0); ax.legend(fontsize=7)
+            ax.set_title("s121 AlgeScope pass@k")
+            paths.append(_save_fig(fig, f"{name}_pass"))
+
+    if name == "algescopepaper":
+        tables = measurements.get("tables") if isinstance(measurements, dict) else None
+        tables = tables if isinstance(tables, dict) else {}
+        if isinstance(tables, dict) and tables:
+            fig, ax = plt.subplots(figsize=(6.4, 2.8))
+            ax.axis("off")
+            ax.text(0.01, 0.5, "headline: " + str(tables.get("headline", "")), fontsize=7,
+                    va="center")
+            ax.set_title("s121 AlgeScope anchors")
+            paths.append(_save_fig(fig, f"{name}_anchors"))
+
     if name == "loopmax":
         live = measurements.get("live") if isinstance(measurements, dict) else None
         live = live if isinstance(live, dict) else {}
