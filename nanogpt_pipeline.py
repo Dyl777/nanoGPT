@@ -1690,6 +1690,70 @@ def _plot_known(name: str, res: dict, plt) -> List[str]:
             ax.set_title("s114 VLA anchors")
             paths.append(_save_fig(fig, f"{name}_anchors"))
 
+    if name == "loopmax":
+        live = measurements.get("live") if isinstance(measurements, dict) else None
+        live = live if isinstance(live, dict) else {}
+        rows = live.get("rows") if isinstance(live.get("rows"), dict) else {}
+        labs = [k for k in ("ar", "dflash", "loopspec", "loopmax") if k in rows]
+        acc = [finite((rows[k] or {}).get("acceptance")) or 0 for k in labs]
+        spd = [finite((rows[k] or {}).get("speedup")) or 0 for k in labs]
+        if labs:
+            import numpy as _np
+            x = _np.arange(len(labs))
+            fig, ax = plt.subplots(figsize=(6.0, 3.0))
+            ax.bar(x - 0.18, acc, width=0.34, label="tokens/pass")
+            ax.bar(x + 0.18, spd, width=0.34, label="speedup")
+            ax.set_xticks(x)
+            ax.set_xticklabels(labs)
+            ax.legend(fontsize=7)
+            ax.set_title("s120 LoopMax")
+            paths.append(_save_fig(fig, f"{name}_speed"))
+
+    if name == "loopmaxpaper":
+        tables = measurements.get("tables") if isinstance(measurements, dict) else None
+        tables = tables if isinstance(tables, dict) else {}
+        if isinstance(tables, dict) and tables:
+            fig, ax = plt.subplots(figsize=(6.4, 2.8))
+            ax.axis("off")
+            ax.text(0.01, 0.5, "speedup: " + str(tables.get("speedup", "")), fontsize=7,
+                    va="center")
+            ax.set_title("s120 LoopMax anchors")
+            paths.append(_save_fig(fig, f"{name}_anchors"))
+
+    if name == "detectortranslation":
+        live = measurements.get("live") if isinstance(measurements, dict) else None
+        live = live if isinstance(live, dict) else {}
+        pairs = live.get("pairs") if isinstance(live.get("pairs"), dict) else {}
+        labs, moved, retr = [], [], []
+        for pk, pv in pairs.items():
+            for bk, bv in ((pv or {}).get("behaviours") or {}).items():
+                m = finite((bv or {}).get("moved")); r = finite((bv or {}).get("retrained"))
+                if m is not None and r is not None:
+                    labs.append("%s/%s" % (pk, bk)); moved.append(m); retr.append(r)
+        if labs:
+            import numpy as _np
+            x = _np.arange(len(labs))
+            fig, ax = plt.subplots(figsize=(7.0, 3.0))
+            ax.bar(x - 0.18, moved, width=0.34, label="moved")
+            ax.bar(x + 0.18, retr, width=0.34, label="retrained")
+            ax.set_xticks(x)
+            ax.set_xticklabels(labs, rotation=25, fontsize=6)
+            ax.set_ylim(0, 1.0)
+            ax.legend(fontsize=7)
+            ax.set_title("s119 detector translation")
+            paths.append(_save_fig(fig, f"{name}_auroc"))
+
+    if name == "detectortranslationpaper":
+        tables = measurements.get("tables") if isinstance(measurements, dict) else None
+        tables = tables if isinstance(tables, dict) else {}
+        if isinstance(tables, dict) and tables:
+            fig, ax = plt.subplots(figsize=(6.4, 2.8))
+            ax.axis("off")
+            ax.text(0.01, 0.5, "moved-retrained: " + str(tables.get("moved_minus_retrained", "")),
+                    fontsize=7, va="center")
+            ax.set_title("s119 monitor translation anchors")
+            paths.append(_save_fig(fig, f"{name}_anchors"))
+
     if name == "attentionbenchmark":
         live = measurements.get("live") if isinstance(measurements, dict) else None
         live = live if isinstance(live, dict) else {}
