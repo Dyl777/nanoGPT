@@ -1690,6 +1690,36 @@ def _plot_known(name: str, res: dict, plt) -> List[str]:
             ax.set_title("s114 VLA anchors")
             paths.append(_save_fig(fig, f"{name}_anchors"))
 
+    if name == "attentionbenchmark":
+        live = measurements.get("live") if isinstance(measurements, dict) else None
+        live = live if isinstance(live, dict) else {}
+        sl = live.get("slices") if isinstance(live.get("slices"), dict) else {}
+        labs, vals = [], []
+        for k, v in sl.items():
+            h = finite(((v or {}).get("overall") or {}).get("hit1"))
+            if h is not None:
+                labs.append(k); vals.append(h)
+        if labs:
+            fig, ax = plt.subplots(figsize=(6.4, 3.0))
+            ax.bar(range(len(labs)), vals, color="#4c72b0", width=0.5)
+            ax.set_xticks(range(len(labs)))
+            ax.set_xticklabels(labs, rotation=15, fontsize=7)
+            ax.set_ylim(0, 100)
+            ax.set_ylabel("Hit@1 (%)")
+            ax.set_title("s118 attention benchmark")
+            paths.append(_save_fig(fig, f"{name}_hit1"))
+
+    if name == "attentionbenchmarkpaper":
+        tables = measurements.get("tables") if isinstance(measurements, dict) else None
+        tables = tables if isinstance(tables, dict) else {}
+        if isinstance(tables, dict) and tables:
+            fig, ax = plt.subplots(figsize=(6.5, 2.8))
+            ax.axis("off")
+            ax.text(0.01, 0.5, "best LLM: " + str(tables.get("best_llm_hit1", "")),
+                    fontsize=7, va="center")
+            ax.set_title("s118 attention anchors")
+            paths.append(_save_fig(fig, f"{name}_anchors"))
+
     if name == "confidencereaders":
         live = measurements.get("live") if isinstance(measurements, dict) else None
         live = live if isinstance(live, dict) else {}
