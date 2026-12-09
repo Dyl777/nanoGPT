@@ -1690,6 +1690,35 @@ def _plot_known(name: str, res: dict, plt) -> List[str]:
             ax.set_title("s114 VLA anchors")
             paths.append(_save_fig(fig, f"{name}_anchors"))
 
+    if name == "refmem":
+        live = measurements.get("live") if isinstance(measurements, dict) else None
+        live = live if isinstance(live, dict) else {}
+        res = live.get("results") if isinstance(live.get("results"), dict) else {}
+        labs = [m for m in ("full", "dms", "compact", "refmem") if m in res]
+        acc = [finite((res[m] or {}).get("acc")) or 0 for m in labs]
+        mem = [finite((res[m] or {}).get("mean_memory")) or 0 for m in labs]
+        if labs:
+            import numpy as _np
+            x = _np.arange(len(labs))
+            fig, ax = plt.subplots(figsize=(6.0, 3.0))
+            ax.bar(x - 0.18, acc, width=0.34, label="accuracy")
+            ax.bar(x + 0.18, mem, width=0.34, label="memory")
+            ax.set_xticks(x); ax.set_xticklabels(labs, rotation=15, fontsize=7)
+            ax.legend(fontsize=7)
+            ax.set_title("s127 RefMem")
+            paths.append(_save_fig(fig, f"{name}_compare"))
+
+    if name == "refmempaper":
+        tables = measurements.get("tables") if isinstance(measurements, dict) else None
+        tables = tables if isinstance(tables, dict) else {}
+        if isinstance(tables, dict) and tables:
+            fig, ax = plt.subplots(figsize=(6.4, 2.8))
+            ax.axis("off")
+            ax.text(0.01, 0.5, "accuracy: " + str(tables.get("accuracy", "")), fontsize=7,
+                    va="center")
+            ax.set_title("s127 RefMem anchors")
+            paths.append(_save_fig(fig, f"{name}_anchors"))
+
     if name == "wander":
         live = measurements.get("live") if isinstance(measurements, dict) else None
         live = live if isinstance(live, dict) else {}
