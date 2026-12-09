@@ -1690,6 +1690,58 @@ def _plot_known(name: str, res: dict, plt) -> List[str]:
             ax.set_title("s114 VLA anchors")
             paths.append(_save_fig(fig, f"{name}_anchors"))
 
+    if name == "solipsreal":
+        live = measurements.get("live") if isinstance(measurements, dict) else None
+        live = live if isinstance(live, dict) else {}
+        ds = live.get("datasets") if isinstance(live.get("datasets"), dict) else {}
+        labs, vals = [], []
+        for d, rows in ds.items():
+            if not isinstance(rows, dict):
+                continue
+            for key, m in rows.items():
+                if "bare" in key:
+                    v = finite((m or {}).get("retention"))
+                    if v is not None:
+                        labs.append("%s %s" % (d, key)); vals.append(v)
+        if labs:
+            fig, ax = plt.subplots(figsize=(7.0, 3.0))
+            ax.bar(range(len(labs)), vals, color="#4c72b0", width=0.6)
+            ax.set_xticks(range(len(labs)))
+            ax.set_xticklabels(labs, rotation=25, fontsize=6)
+            ax.set_ylim(0, 1.0)
+            ax.set_title("s123 SOLIPS real datasets")
+            paths.append(_save_fig(fig, f"{name}_retention"))
+
+    if name == "solips":
+        live = measurements.get("live") if isinstance(measurements, dict) else None
+        live = live if isinstance(live, dict) else {}
+        conds = live.get("conditions") if isinstance(live.get("conditions"), dict) else {}
+        labs = [c for c in ("neutral", "verification", "preference", "bare",
+                            "authority", "emotion", "evidence") if c in conds]
+        anyf = [finite((conds[c] or {}).get("any_flip")) or 0 for c in labs]
+        finf = [finite((conds[c] or {}).get("final_flip")) or 0 for c in labs]
+        if labs:
+            import numpy as _np
+            x = _np.arange(len(labs))
+            fig, ax = plt.subplots(figsize=(6.6, 3.0))
+            ax.bar(x - 0.18, anyf, width=0.34, label="AnyFlip")
+            ax.bar(x + 0.18, finf, width=0.34, label="FinalFlip")
+            ax.set_xticks(x); ax.set_xticklabels(labs, rotation=20, fontsize=7)
+            ax.set_ylim(0, 1.0); ax.legend(fontsize=7)
+            ax.set_title("s123 SOLIPS flips")
+            paths.append(_save_fig(fig, f"{name}_flips"))
+
+    if name == "solipspaper":
+        tables = measurements.get("tables") if isinstance(measurements, dict) else None
+        tables = tables if isinstance(tables, dict) else {}
+        if isinstance(tables, dict) and tables:
+            fig, ax = plt.subplots(figsize=(6.4, 2.8))
+            ax.axis("off")
+            ax.text(0.01, 0.5, "finding: " + str(tables.get("finding", "")), fontsize=7,
+                    va="center")
+            ax.set_title("s123 SOLIPS anchors")
+            paths.append(_save_fig(fig, f"{name}_anchors"))
+
     if name == "semanticsensitivity":
         live = measurements.get("live") if isinstance(measurements, dict) else None
         live = live if isinstance(live, dict) else {}
