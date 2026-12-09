@@ -1690,6 +1690,38 @@ def _plot_known(name: str, res: dict, plt) -> List[str]:
             ax.set_title("s114 VLA anchors")
             paths.append(_save_fig(fig, f"{name}_anchors"))
 
+    if name == "wander":
+        live = measurements.get("live") if isinstance(measurements, dict) else None
+        live = live if isinstance(live, dict) else {}
+        acc = live.get("accuracy") if isinstance(live.get("accuracy"), dict) else {}
+        labs, vals = [], []
+        for key, per in acc.items():
+            if not isinstance(per, dict):
+                continue
+            for ds, v in per.items():
+                x = finite(v)
+                if x is not None:
+                    labs.append("%s/%s" % (key, ds)); vals.append(x)
+        if labs:
+            fig, ax = plt.subplots(figsize=(7.0, 3.0))
+            ax.bar(range(len(labs)), vals, color="#4c72b0", width=0.6)
+            ax.set_xticks(range(len(labs)))
+            ax.set_xticklabels(labs, rotation=25, fontsize=6)
+            ax.set_ylim(0, 1.0)
+            ax.set_title("s126 WANDER accuracy")
+            paths.append(_save_fig(fig, f"{name}_accuracy"))
+
+    if name == "wanderpaper":
+        tables = measurements.get("tables") if isinstance(measurements, dict) else None
+        tables = tables if isinstance(tables, dict) else {}
+        if isinstance(tables, dict) and tables:
+            fig, ax = plt.subplots(figsize=(6.4, 2.8))
+            ax.axis("off")
+            ax.text(0.01, 0.5, "budget: " + str(tables.get("budget", "")), fontsize=7,
+                    va="center")
+            ax.set_title("s126 WANDER anchors")
+            paths.append(_save_fig(fig, f"{name}_anchors"))
+
     if name == "st2long":
         live = measurements.get("live") if isinstance(measurements, dict) else None
         live = live if isinstance(live, dict) else {}
