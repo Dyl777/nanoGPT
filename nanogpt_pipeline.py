@@ -1690,6 +1690,61 @@ def _plot_known(name: str, res: dict, plt) -> List[str]:
             ax.set_title("s114 VLA anchors")
             paths.append(_save_fig(fig, f"{name}_anchors"))
 
+    if name == "jamesbenchall":
+        live = measurements.get("live") if isinstance(measurements, dict) else None
+        live = live if isinstance(live, dict) else {}
+        res = live.get("results") if isinstance(live.get("results"), dict) else {}
+        labs, vals = [], []
+        for k, v in res.items():
+            a = finite((v or {}).get("auroc"))
+            if a is not None:
+                labs.append(k); vals.append(a)
+        if labs:
+            fig, ax = plt.subplots(figsize=(7.2, 3.0))
+            ax.bar(range(len(labs)), vals, color="#4c72b0", width=0.6)
+            ax.set_xticks(range(len(labs)))
+            ax.set_xticklabels(labs, rotation=25, fontsize=6)
+            ax.set_ylim(0, 1.0)
+            ax.set_title("s128 JAMES benchmarks × architectures")
+            paths.append(_save_fig(fig, f"{name}_auroc"))
+
+    if name.startswith("jamesbench"):
+        live = measurements.get("live") if isinstance(measurements, dict) else None
+        live = live if isinstance(live, dict) else {}
+        auc = finite(live.get("auroc"))
+        if auc is not None:
+            fig, ax = plt.subplots(figsize=(4.6, 3.0))
+            ax.bar([live.get("benchmark", name)], [auc], color="#4c72b0", width=0.5)
+            ax.set_ylim(0, 1.0)
+            ax.set_title("s128 JAMES benchmark")
+            paths.append(_save_fig(fig, f"{name}_auroc"))
+
+    if name == "james":
+        live = measurements.get("live") if isinstance(measurements, dict) else None
+        live = live if isinstance(live, dict) else {}
+        vals = [("JAMES", finite(live.get("james_auroc"))),
+                ("logit lens", finite(live.get("logit_lens_auroc")))]
+        vals = [(k, v) for k, v in vals if v is not None]
+        if vals:
+            fig, ax = plt.subplots(figsize=(4.8, 3.0))
+            ax.bar(range(len(vals)), [v for _, v in vals], color="#4c72b0", width=0.5)
+            ax.set_xticks(range(len(vals)))
+            ax.set_xticklabels([k for k, _ in vals], fontsize=8)
+            ax.set_ylim(0, 1.0)
+            ax.set_title("s128 JAMES")
+            paths.append(_save_fig(fig, f"{name}_auroc"))
+
+    if name == "jamespaper":
+        tables = measurements.get("tables") if isinstance(measurements, dict) else None
+        tables = tables if isinstance(tables, dict) else {}
+        if isinstance(tables, dict) and tables:
+            fig, ax = plt.subplots(figsize=(6.4, 2.8))
+            ax.axis("off")
+            ax.text(0.01, 0.5, "result: " + str(tables.get("result", "")), fontsize=7,
+                    va="center")
+            ax.set_title("s128 JAMES anchors")
+            paths.append(_save_fig(fig, f"{name}_anchors"))
+
     if name == "refmem":
         live = measurements.get("live") if isinstance(measurements, dict) else None
         live = live if isinstance(live, dict) else {}
