@@ -1690,6 +1690,33 @@ def _plot_known(name: str, res: dict, plt) -> List[str]:
             ax.set_title("s114 VLA anchors")
             paths.append(_save_fig(fig, f"{name}_anchors"))
 
+    if name in ("scro", "scroguided"):
+        live = measurements.get("live") if isinstance(measurements, dict) else None
+        live = live if isinstance(live, dict) else {}
+        vals = [("acc", finite(live.get("accuracy"))),
+                ("FPR", finite(live.get("fpr"))),
+                ("FNR", finite(live.get("fnr")))]
+        vals = [(k, v) for k, v in vals if v is not None]
+        if vals:
+            fig, ax = plt.subplots(figsize=(5.0, 3.0))
+            ax.bar(range(len(vals)), [v for _, v in vals], color="#4c72b0", width=0.5)
+            ax.set_xticks(range(len(vals)))
+            ax.set_xticklabels([k for k, _ in vals])
+            ax.set_ylim(0, 1.0)
+            ax.set_title("s133 SCRO" + (" guidance" if live.get("guidance") else ""))
+            paths.append(_save_fig(fig, f"{name}_metrics"))
+
+    if name == "scropaper":
+        tables = measurements.get("tables") if isinstance(measurements, dict) else None
+        tables = tables if isinstance(tables, dict) else {}
+        if isinstance(tables, dict) and tables:
+            fig, ax = plt.subplots(figsize=(6.4, 2.8))
+            ax.axis("off")
+            ax.text(0.01, 0.5, "finding: " + str(tables.get("finding", "")), fontsize=7,
+                    va="center")
+            ax.set_title("s133 SCRO anchors")
+            paths.append(_save_fig(fig, f"{name}_anchors"))
+
     if name == "loopdasfull":
         live = measurements.get("live") if isinstance(measurements, dict) else None
         live = live if isinstance(live, dict) else {}
