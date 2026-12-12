@@ -1690,6 +1690,96 @@ def _plot_known(name: str, res: dict, plt) -> List[str]:
             ax.set_title("s114 VLA anchors")
             paths.append(_save_fig(fig, f"{name}_anchors"))
 
+    if name == "loopdasfull":
+        live = measurements.get("live") if isinstance(measurements, dict) else None
+        live = live if isinstance(live, dict) else {}
+        res = live.get("results") if isinstance(live.get("results"), dict) else {}
+        if res:
+            import numpy as _np
+            fig, ax = plt.subplots(figsize=(7.0, 3.2))
+            keys, vals = [], []
+            for k, v in res.items():
+                ppl = finite((v or {}).get("wikitext2"))
+                if ppl is not None:
+                    keys.append(k); vals.append(ppl)
+            if keys:
+                ax.bar(range(len(keys)), vals, color="#4c72b0", width=0.6)
+                ax.set_xticks(range(len(keys)))
+                ax.set_xticklabels(keys, rotation=45, fontsize=6)
+                ax.set_ylabel("WikiText-2 ppl")
+                ax.set_title("s132 LoopDAS full grid")
+                paths.append(_save_fig(fig, f"{name}_ppl"))
+
+    if name == "loopdaszeroshot":
+        live = measurements.get("live") if isinstance(measurements, dict) else None
+        live = live if isinstance(live, dict) else {}
+        tasks = live.get("tasks") if isinstance(live.get("tasks"), dict) else {}
+        if tasks:
+            import numpy as _np
+            keys = list(tasks)
+            dense = [finite((tasks[k] or {}).get("dense")) or 0 for k in keys]
+            sparse = [finite((tasks[k] or {}).get("loopdas")) or 0 for k in keys]
+            x = _np.arange(len(keys))
+            fig, ax = plt.subplots(figsize=(7.2, 3.2))
+            ax.bar(x - 0.18, dense, width=0.34, label="dense")
+            ax.bar(x + 0.18, sparse, width=0.34, label="LoopDAS")
+            ax.set_xticks(x); ax.set_xticklabels(keys, rotation=30, fontsize=6)
+            ax.set_ylim(0, 1.0); ax.legend(fontsize=7)
+            ax.set_title("s132 eight zero-shot tasks")
+            paths.append(_save_fig(fig, f"{name}_acc"))
+
+    if name == "loopdasspeed":
+        live = measurements.get("live") if isinstance(measurements, dict) else None
+        live = live if isinstance(live, dict) else {}
+        res = live.get("results") if isinstance(live.get("results"), dict) else {}
+        if res:
+            keys = sorted(res, key=lambda k: float(k))
+            vals = [finite((res[k] or {}).get("speedup")) or 0 for k in keys]
+            fig, ax = plt.subplots(figsize=(5.4, 3.0))
+            ax.bar(range(len(keys)), vals, color="#4c72b0", width=0.5)
+            ax.set_xticks(range(len(keys))); ax.set_xticklabels(keys)
+            ax.set_ylabel("speedup"); ax.set_title("s132 measured looped forward")
+            paths.append(_save_fig(fig, f"{name}_speedup"))
+
+    if name == "loopdas":
+        live = measurements.get("live") if isinstance(measurements, dict) else None
+        live = live if isinstance(live, dict) else {}
+        res = live.get("results") if isinstance(live.get("results"), dict) else {}
+        if res:
+            import numpy as _np
+            fig, ax = plt.subplots(figsize=(6.0, 3.0))
+            for mode in ("teal", "wina", "larosa", "loopdas"):
+                pts = []
+                for k, v in res.items():
+                    if not k.startswith(mode + "_"):
+                        continue
+                    try:
+                        sp = float(k.rsplit("_", 1)[1])
+                    except Exception:
+                        continue
+                    ppl = finite((v or {}).get("ppl"))
+                    if ppl is not None:
+                        pts.append((sp, ppl))
+                if pts:
+                    pts.sort()
+                    ax.plot([p[0] for p in pts], [p[1] for p in pts], marker="o", label=mode)
+            ax.set_xlabel("sparsity")
+            ax.set_ylabel("perplexity")
+            ax.legend(fontsize=7)
+            ax.set_title("s132 LoopDAS")
+            paths.append(_save_fig(fig, f"{name}_ppl"))
+
+    if name == "loopdaspaper":
+        tables = measurements.get("tables") if isinstance(measurements, dict) else None
+        tables = tables if isinstance(tables, dict) else {}
+        if isinstance(tables, dict) and tables:
+            fig, ax = plt.subplots(figsize=(6.4, 2.8))
+            ax.axis("off")
+            ax.text(0.01, 0.5, "result: " + str(tables.get("result", "")), fontsize=7,
+                    va="center")
+            ax.set_title("s132 LoopDAS anchors")
+            paths.append(_save_fig(fig, f"{name}_anchors"))
+
     if name.startswith("halluc_"):
         live = measurements.get("live") if isinstance(measurements, dict) else None
         live = live if isinstance(live, dict) else {}
