@@ -1690,6 +1690,47 @@ def _plot_known(name: str, res: dict, plt) -> List[str]:
             ax.set_title("s114 VLA anchors")
             paths.append(_save_fig(fig, f"{name}_anchors"))
 
+    if name == "deitseg":
+        live = measurements.get("live") if isinstance(measurements, dict) else None
+        live = live if isinstance(live, dict) else {}
+        res = live.get("results") if isinstance(live.get("results"), dict) else {}
+        base = res.get("deit_base") if isinstance(res.get("deit_base"), dict) else {}
+        labs = [m for m in ("gradient", "grad_x_input", "softmax_ig", "bias_to_v") if m in base]
+        vals = [finite((base[m] or {}).get("miou")) or 0 for m in labs]
+        if labs:
+            fig, ax = plt.subplots(figsize=(5.4, 3.0))
+            ax.bar(range(len(labs)), vals, color="#4c72b0", width=0.5)
+            ax.set_xticks(range(len(labs)))
+            ax.set_xticklabels(labs, rotation=20, fontsize=7)
+            ax.set_ylim(0, 1.0)
+            ax.set_title("s129 DeiT segmentation mIoU")
+            paths.append(_save_fig(fig, f"{name}_miou"))
+
+    if name == "lrpconservation":
+        live = measurements.get("live") if isinstance(measurements, dict) else None
+        live = live if isinstance(live, dict) else {}
+        losses = live.get("loss_both_by_points") if isinstance(live.get("loss_both_by_points"), dict) else {}
+        if losses:
+            labs = list(losses)
+            vals = [finite(losses[k]) or 0 for k in labs]
+            fig, ax = plt.subplots(figsize=(5.4, 3.0))
+            ax.plot([int(x) for x in labs], vals, marker="o")
+            ax.set_xlabel("integration points")
+            ax.set_ylabel("conservation loss")
+            ax.set_title("s129 LRP conservation")
+            paths.append(_save_fig(fig, f"{name}_loss"))
+
+    if name == "lrpconservationpaper":
+        tables = measurements.get("tables") if isinstance(measurements, dict) else None
+        tables = tables if isinstance(tables, dict) else {}
+        if isinstance(tables, dict) and tables:
+            fig, ax = plt.subplots(figsize=(6.4, 2.8))
+            ax.axis("off")
+            ax.text(0.01, 0.5, "result: " + str(tables.get("result", "")), fontsize=7,
+                    va="center")
+            ax.set_title("s129 LRP anchors")
+            paths.append(_save_fig(fig, f"{name}_anchors"))
+
     if name == "jamesbenchall":
         live = measurements.get("live") if isinstance(measurements, dict) else None
         live = live if isinstance(live, dict) else {}
