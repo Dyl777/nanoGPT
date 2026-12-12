@@ -1690,6 +1690,50 @@ def _plot_known(name: str, res: dict, plt) -> List[str]:
             ax.set_title("s114 VLA anchors")
             paths.append(_save_fig(fig, f"{name}_anchors"))
 
+    if name.startswith("halluc_"):
+        live = measurements.get("live") if isinstance(measurements, dict) else None
+        live = live if isinstance(live, dict) else {}
+        m = live.get("metrics") if isinstance(live.get("metrics"), dict) else {}
+        labs, vals = [], []
+        for k, v in m.items():
+            x = finite(v)
+            if x is not None:
+                labs.append(k); vals.append(x)
+        if labs:
+            fig, ax = plt.subplots(figsize=(5.4, 3.0))
+            ax.bar(range(len(labs)), vals, color="#4c72b0", width=0.5)
+            ax.set_xticks(range(len(labs)))
+            ax.set_xticklabels(labs, rotation=20, fontsize=7)
+            ax.set_title("s131 %s" % live.get("benchmark", name))
+            paths.append(_save_fig(fig, f"{name}_metrics"))
+
+    if name == "calvcd":
+        live = measurements.get("live") if isinstance(measurements, dict) else None
+        live = live if isinstance(live, dict) else {}
+        vals = [("baseline", finite(live.get("baseline_acc"))),
+                ("global VCD", finite(live.get("global_vcd_acc"))),
+                ("CaL-VCD", finite(live.get("calvcd_acc")))]
+        vals = [(k, v) for k, v in vals if v is not None]
+        if vals:
+            fig, ax = plt.subplots(figsize=(5.4, 3.0))
+            ax.bar(range(len(vals)), [v for _, v in vals], color="#4c72b0", width=0.5)
+            ax.set_xticks(range(len(vals)))
+            ax.set_xticklabels([k for k, _ in vals], fontsize=8)
+            ax.set_ylim(0, 1.0)
+            ax.set_title("s131 CaL-VCD")
+            paths.append(_save_fig(fig, f"{name}_acc"))
+
+    if name == "calvcdpaper":
+        tables = measurements.get("tables") if isinstance(measurements, dict) else None
+        tables = tables if isinstance(tables, dict) else {}
+        if isinstance(tables, dict) and tables:
+            fig, ax = plt.subplots(figsize=(6.4, 2.8))
+            ax.axis("off")
+            ax.text(0.01, 0.5, "method: " + str(tables.get("method", "")), fontsize=7,
+                    va="center")
+            ax.set_title("s131 CaL-VCD anchors")
+            paths.append(_save_fig(fig, f"{name}_anchors"))
+
     if name.startswith("videobench"):
         live = measurements.get("live") if isinstance(measurements, dict) else None
         live = live if isinstance(live, dict) else {}
