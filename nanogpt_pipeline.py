@@ -1690,6 +1690,47 @@ def _plot_known(name: str, res: dict, plt) -> List[str]:
             ax.set_title("s114 VLA anchors")
             paths.append(_save_fig(fig, f"{name}_anchors"))
 
+    if name.startswith("videobench"):
+        live = measurements.get("live") if isinstance(measurements, dict) else None
+        live = live if isinstance(live, dict) else {}
+        acc = finite(live.get("acc"))
+        if acc is not None:
+            fig, ax = plt.subplots(figsize=(5.0, 3.0))
+            ax.bar([live.get("benchmark", name)], [acc], color="#4c72b0", width=0.5)
+            ax.set_ylim(0, 1.0)
+            ax.set_title("s130 video benchmark")
+            paths.append(_save_fig(fig, f"{name}_acc"))
+
+    if name == "ciat":
+        live = measurements.get("live") if isinstance(measurements, dict) else None
+        live = live if isinstance(live, dict) else {}
+        res = live.get("results") if isinstance(live.get("results"), dict) else {}
+        labs = [k for k in ("immediate", "fixed_50%", "change_detection",
+                            "always_observe", "ciact") if k in res]
+        acc = [finite((res[k] or {}).get("acc")) or 0 for k in labs]
+        watched = [finite((res[k] or {}).get("watched")) or 0 for k in labs]
+        if labs:
+            import numpy as _np
+            x = _np.arange(len(labs))
+            fig, ax = plt.subplots(figsize=(6.4, 3.0))
+            ax.bar(x - 0.18, acc, width=0.34, label="accuracy")
+            ax.bar(x + 0.18, watched, width=0.34, label="watched frames")
+            ax.set_xticks(x); ax.set_xticklabels(labs, rotation=20, fontsize=7)
+            ax.legend(fontsize=7)
+            ax.set_title("s130 CIAct")
+            paths.append(_save_fig(fig, f"{name}_compare"))
+
+    if name == "ciatpaper":
+        tables = measurements.get("tables") if isinstance(measurements, dict) else None
+        tables = tables if isinstance(tables, dict) else {}
+        if isinstance(tables, dict) and tables:
+            fig, ax = plt.subplots(figsize=(6.4, 2.8))
+            ax.axis("off")
+            ax.text(0.01, 0.5, "gain: " + str(tables.get("gain", "")), fontsize=7,
+                    va="center")
+            ax.set_title("s130 CIAct anchors")
+            paths.append(_save_fig(fig, f"{name}_anchors"))
+
     if name == "deitseg":
         live = measurements.get("live") if isinstance(measurements, dict) else None
         live = live if isinstance(live, dict) else {}
