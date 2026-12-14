@@ -1690,10 +1690,41 @@ def _plot_known(name: str, res: dict, plt) -> List[str]:
             ax.set_title("s114 VLA anchors")
             paths.append(_save_fig(fig, f"{name}_anchors"))
 
-    if name in ("scro", "scroguided"):
+    if name == "sinq":
         live = measurements.get("live") if isinstance(measurements, dict) else None
         live = live if isinstance(live, dict) else {}
-        vals = [("acc", finite(live.get("accuracy"))),
+        res = live.get("results") if isinstance(live.get("results"), dict) else {}
+        dense = live.get("dense") if isinstance(live.get("dense"), dict) else {}
+        if res:
+            keys = list(res)
+            wt = [finite((res[k] or {}).get("wikitext2")) or 0 for k in keys]
+            fig, ax = plt.subplots(figsize=(6.0, 3.0))
+            ax.bar(range(len(keys)), wt, color="#4c72b0", width=0.5)
+            d = finite(dense.get("wikitext2"))
+            if d is not None:
+                ax.axhline(d, color="k", linestyle="--", linewidth=1, label="dense")
+                ax.legend(fontsize=7)
+            ax.set_xticks(range(len(keys)))
+            ax.set_xticklabels(keys, rotation=20, fontsize=7)
+            ax.set_ylabel("WikiText-2 ppl")
+            ax.set_title("s134 SINQ")
+            paths.append(_save_fig(fig, f"{name}_ppl"))
+
+    if name == "sinqpaper":
+        tables = measurements.get("tables") if isinstance(measurements, dict) else None
+        tables = tables if isinstance(tables, dict) else {}
+        if isinstance(tables, dict) and tables:
+            fig, ax = plt.subplots(figsize=(6.4, 2.8))
+            ax.axis("off")
+            ax.text(0.01, 0.5, "result: " + str(tables.get("result", "")), fontsize=7,
+                    va="center")
+            ax.set_title("s134 SINQ anchors")
+            paths.append(_save_fig(fig, f"{name}_anchors"))
+
+    if name in ("scro", "scroguided", "scronatural", "scronaturalguided"):
+        live = measurements.get("live") if isinstance(measurements, dict) else None
+        live = live if isinstance(live, dict) else {}
+        vals = [("acc", finite(live.get("accuracy")) or finite(live.get("balanced_acc"))),
                 ("FPR", finite(live.get("fpr"))),
                 ("FNR", finite(live.get("fnr")))]
         vals = [(k, v) for k, v in vals if v is not None]
