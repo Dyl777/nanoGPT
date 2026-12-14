@@ -1690,6 +1690,59 @@ def _plot_known(name: str, res: dict, plt) -> List[str]:
             ax.set_title("s114 VLA anchors")
             paths.append(_save_fig(fig, f"{name}_anchors"))
 
+    if name == "kvarnall":
+        live = measurements.get("live") if isinstance(measurements, dict) else None
+        live = live if isinstance(live, dict) else {}
+        methods = live.get("methods") if isinstance(live.get("methods"), dict) else {}
+        keys = [k for k in ("kivi", "hadamard", "varn", "kvarn") if k in methods]
+        vals = [finite((methods[k] or {}).get("out_err")) or 0 for k in keys]
+        if keys:
+            fig, ax = plt.subplots(figsize=(5.4, 3.0))
+            ax.bar(range(len(keys)), vals, color="#4c72b0", width=0.5)
+            ax.set_xticks(range(len(keys))); ax.set_xticklabels(keys)
+            ax.set_ylabel("mean attention-output error")
+            ax.set_title("s135 KVarN all layers/heads")
+            paths.append(_save_fig(fig, f"{name}_error"))
+
+    if name in ("kvarnmath500", "kvar-naime24", "kvarnhumaneval", "kvarnifeval"):
+        live = measurements.get("live") if isinstance(measurements, dict) else None
+        live = live if isinstance(live, dict) else {}
+        vals = [("dense", finite(live.get("dense_acc"))),
+                ("KVarN", finite(live.get("kvarn_acc")))]
+        vals = [(k, v) for k, v in vals if v is not None]
+        if vals:
+            fig, ax = plt.subplots(figsize=(4.8, 3.0))
+            ax.bar(range(len(vals)), [v for _, v in vals], color="#4c72b0", width=0.5)
+            ax.set_xticks(range(len(vals))); ax.set_xticklabels([k for k, _ in vals])
+            ax.set_ylim(0, 1.0)
+            ax.set_title("s135 %s" % live.get("benchmark", name))
+            paths.append(_save_fig(fig, f"{name}_acc"))
+
+    if name == "kvarn":
+        live = measurements.get("live") if isinstance(measurements, dict) else None
+        live = live if isinstance(live, dict) else {}
+        methods = live.get("methods") if isinstance(live.get("methods"), dict) else {}
+        keys = [k for k in ("kivi", "hadamard", "varn", "kvarn") if k in methods]
+        vals = [finite((methods[k] or {}).get("out_err_mean")) or 0 for k in keys]
+        if keys:
+            fig, ax = plt.subplots(figsize=(5.4, 3.0))
+            ax.bar(range(len(keys)), vals, color="#4c72b0", width=0.5)
+            ax.set_xticks(range(len(keys))); ax.set_xticklabels(keys)
+            ax.set_ylabel("mean attention-output error")
+            ax.set_title("s135 KVarN %s-bit" % live.get("bits", ""))
+            paths.append(_save_fig(fig, f"{name}_error"))
+
+    if name == "kvarnpaper":
+        tables = measurements.get("tables") if isinstance(measurements, dict) else None
+        tables = tables if isinstance(tables, dict) else {}
+        if isinstance(tables, dict) and tables:
+            fig, ax = plt.subplots(figsize=(6.4, 2.8))
+            ax.axis("off")
+            ax.text(0.01, 0.5, "result: " + str(tables.get("result", "")), fontsize=7,
+                    va="center")
+            ax.set_title("s135 KVarN anchors")
+            paths.append(_save_fig(fig, f"{name}_anchors"))
+
     if name == "sinq":
         live = measurements.get("live") if isinstance(measurements, dict) else None
         live = live if isinstance(live, dict) else {}
