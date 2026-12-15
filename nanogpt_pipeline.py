@@ -1690,6 +1690,38 @@ def _plot_known(name: str, res: dict, plt) -> List[str]:
             ax.set_title("s114 VLA anchors")
             paths.append(_save_fig(fig, f"{name}_anchors"))
 
+    if name == "quantel":
+        live = measurements.get("live") if isinstance(measurements, dict) else None
+        live = live if isinstance(live, dict) else {}
+        q = live.get("mc_quantized") if isinstance(live.get("mc_quantized"), dict) else {}
+        e = live.get("mc_qdc_edited") if isinstance(live.get("mc_qdc_edited"), dict) else {}
+        tq = live.get("true_info_quantized") if isinstance(live.get("true_info_quantized"), dict) else {}
+        te = live.get("true_info_edited") if isinstance(live.get("true_info_edited"), dict) else {}
+        vals = [("MC1 q", finite(q.get("mc1"))), ("MC1 edit", finite(e.get("mc1"))),
+                ("MC2mass q", finite(q.get("mc2_mass"))), ("MC2mass edit", finite(e.get("mc2_mass"))),
+                ("MC3 q", finite(q.get("mc3"))), ("MC3 edit", finite(e.get("mc3"))),
+                ("TrueInfo q", finite(tq.get("true_info"))), ("TrueInfo edit", finite(te.get("true_info")))]
+        vals = [(k, v) for k, v in vals if v is not None]
+        if vals:
+            fig, ax = plt.subplots(figsize=(7.0, 3.0))
+            ax.bar(range(len(vals)), [v for _, v in vals], color="#4c72b0", width=0.6)
+            ax.set_xticks(range(len(vals)))
+            ax.set_xticklabels([k for k, _ in vals], rotation=30, fontsize=6)
+            ax.set_ylim(0, 1.0)
+            ax.set_title("s136 QuantEL metrics")
+            paths.append(_save_fig(fig, f"{name}_mc1"))
+
+    if name == "quantelpaper":
+        tables = measurements.get("tables") if isinstance(measurements, dict) else None
+        tables = tables if isinstance(tables, dict) else {}
+        if isinstance(tables, dict) and tables:
+            fig, ax = plt.subplots(figsize=(6.4, 2.8))
+            ax.axis("off")
+            ax.text(0.01, 0.5, "result: " + str(tables.get("result", "")), fontsize=7,
+                    va="center")
+            ax.set_title("s136 QuantEL anchors")
+            paths.append(_save_fig(fig, f"{name}_anchors"))
+
     if name == "kvarnall":
         live = measurements.get("live") if isinstance(measurements, dict) else None
         live = live if isinstance(live, dict) else {}
