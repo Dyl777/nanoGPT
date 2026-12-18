@@ -1690,6 +1690,68 @@ def _plot_known(name: str, res: dict, plt) -> List[str]:
             ax.set_title("s114 VLA anchors")
             paths.append(_save_fig(fig, f"{name}_anchors"))
 
+    if name == "fisher":
+        live = measurements.get("live") if isinstance(measurements, dict) else None
+        live = live if isinstance(live, dict) else {}
+        proj = live.get("projection") if isinstance(live.get("projection"), dict) else {}
+        dense = live.get("dense") if isinstance(live.get("dense"), dict) else {}
+        if proj:
+            import numpy as _np
+            fig, ax = plt.subplots(figsize=(6.2, 3.0))
+            for which, color in (("first", "#4c72b0"), ("last", "#dd8452")):
+                ks, mem, gen = [], [], []
+                for key, val in proj.items():
+                    if not key.startswith(which + "_"):
+                        continue
+                    try:
+                        k = int(key.rsplit("_k", 1)[1])
+                    except Exception:
+                        continue
+                    ks.append(k); mem.append(finite((val or {}).get("memorized_acc")) or 0)
+                    gen.append(finite((val or {}).get("general_acc")) or 0)
+                if ks:
+                    order = _np.argsort(ks)
+                    ax.plot(_np.array(ks)[order], _np.array(mem)[order], "--", marker="o",
+                            color=color, label=which + " memorized")
+                    ax.plot(_np.array(ks)[order], _np.array(gen)[order], "-", marker="s",
+                            color=color, label=which + " general")
+            ax.set_xlabel("retained top-k Fisher eigenvectors")
+            ax.set_ylabel("next-token accuracy")
+            ax.legend(fontsize=6)
+            ax.set_title("s137 Fisher projection")
+            paths.append(_save_fig(fig, f"{name}_curves"))
+
+    if name == "fisherbench":
+        live = measurements.get("live") if isinstance(measurements, dict) else None
+        live = live if isinstance(live, dict) else {}
+        dense = live.get("dense") if isinstance(live.get("dense"), dict) else {}
+        proj = live.get("projected") if isinstance(live.get("projected"), dict) else {}
+        keys = [k for k in ("wikitext2_ppl", "c4_ppl", "truthfulqa_mc1", "gsm8k_acc", "mmlu_acc")
+                if k in dense or k in proj]
+        if keys:
+            import numpy as _np
+            x = _np.arange(len(keys))
+            dv = [finite(dense.get(k)) or 0 for k in keys]
+            pv = [finite(proj.get(k)) or 0 for k in keys]
+            fig, ax = plt.subplots(figsize=(7.0, 3.2))
+            ax.bar(x - 0.18, dv, width=0.34, label="dense")
+            ax.bar(x + 0.18, pv, width=0.34, label="projected")
+            ax.set_xticks(x); ax.set_xticklabels(keys, rotation=25, fontsize=7)
+            ax.legend(fontsize=7)
+            ax.set_title("s137 broader benchmarks")
+            paths.append(_save_fig(fig, f"{name}_compare"))
+
+    if name == "fisherpaper":
+        tables = measurements.get("tables") if isinstance(measurements, dict) else None
+        tables = tables if isinstance(tables, dict) else {}
+        if isinstance(tables, dict) and tables:
+            fig, ax = plt.subplots(figsize=(6.4, 2.8))
+            ax.axis("off")
+            ax.text(0.01, 0.5, "finding: " + str(tables.get("finding", "")), fontsize=7,
+                    va="center")
+            ax.set_title("s137 Fisher anchors")
+            paths.append(_save_fig(fig, f"{name}_anchors"))
+
     if name == "quantel":
         live = measurements.get("live") if isinstance(measurements, dict) else None
         live = live if isinstance(live, dict) else {}
