@@ -1721,6 +1721,48 @@ def _plot_known(name: str, res: dict, plt) -> List[str]:
             ax.set_title("s137 Fisher projection")
             paths.append(_save_fig(fig, f"{name}_curves"))
 
+    if name == "severity":
+        live = measurements.get("live") if isinstance(measurements, dict) else None
+        live = live if isinstance(live, dict) else {}
+        stats = live.get("model_stats") if isinstance(live.get("model_stats"), dict) else {}
+        if stats:
+            import numpy as _np
+            models = list(stats)
+            x = _np.arange(len(models))
+            hr = [finite((stats[m] or {}).get("hallucination_rate")) or 0 for m in models]
+            sev = [finite((stats[m] or {}).get("mean_severity")) or 0 for m in models]
+            fig, ax = plt.subplots(figsize=(6.8, 3.0))
+            ax.bar(x - 0.18, hr, width=0.34, label="hallucination rate")
+            ax.bar(x + 0.18, sev, width=0.34, label="mean severity")
+            ax.set_xticks(x); ax.set_xticklabels(models, rotation=25, fontsize=6)
+            ax.legend(fontsize=7)
+            ax.set_title("s140 binary vs severity-aware")
+            paths.append(_save_fig(fig, f"{name}_models"))
+        det = live.get("judge_detection") if isinstance(live.get("judge_detection"), dict) else {}
+        sv = live.get("judge_severity") if isinstance(live.get("judge_severity"), dict) else {}
+        vals = [("det acc", finite(det.get("acc"))), ("det F1", finite(det.get("f1"))),
+                ("plaus acc", finite(sv.get("plausibility_acc"))),
+                ("impact acc", finite(sv.get("impact_acc")))]
+        vals = [(k, v) for k, v in vals if v is not None]
+        if vals:
+            fig, ax = plt.subplots(figsize=(5.2, 3.0))
+            ax.bar(range(len(vals)), [v for _, v in vals], color="#4c72b0", width=0.5)
+            ax.set_xticks(range(len(vals))); ax.set_xticklabels([k for k, _ in vals], fontsize=7)
+            ax.set_ylim(0, 1.0)
+            ax.set_title("s140 live-model judge")
+            paths.append(_save_fig(fig, f"{name}_judge"))
+
+    if name == "severitypaper":
+        tables = measurements.get("tables") if isinstance(measurements, dict) else None
+        tables = tables if isinstance(tables, dict) else {}
+        if isinstance(tables, dict) and tables:
+            fig, ax = plt.subplots(figsize=(6.4, 2.8))
+            ax.axis("off")
+            ax.text(0.01, 0.5, "findings: " + str(tables.get("findings", "")), fontsize=7,
+                    va="center")
+            ax.set_title("s140 severity anchors")
+            paths.append(_save_fig(fig, f"{name}_anchors"))
+
     if name == "unansdirections":
         live = measurements.get("live") if isinstance(measurements, dict) else None
         live = live if isinstance(live, dict) else {}
