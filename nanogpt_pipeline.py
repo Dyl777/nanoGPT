@@ -1721,6 +1721,44 @@ def _plot_known(name: str, res: dict, plt) -> List[str]:
             ax.set_title("s137 Fisher projection")
             paths.append(_save_fig(fig, f"{name}_curves"))
 
+    if name == "unansdirections":
+        live = measurements.get("live") if isinstance(measurements, dict) else None
+        live = live if isinstance(live, dict) else {}
+        ds = live.get("datasets_scores") if isinstance(live.get("datasets_scores"), dict) else {}
+        if ds:
+            import numpy as _np
+            keys = list(ds)
+            x = _np.arange(len(keys))
+            f1 = [finite((ds[k] or {}).get("f1")) or 0 for k in keys]
+            auc = [finite((ds[k] or {}).get("auroc")) or 0 for k in keys]
+            fig, ax = plt.subplots(figsize=(5.8, 3.0))
+            ax.bar(x - 0.18, f1, width=0.34, label="F1")
+            ax.bar(x + 0.18, auc, width=0.34, label="AUROC")
+            ax.set_xticks(x); ax.set_xticklabels(keys, rotation=20, fontsize=7)
+            ax.set_ylim(0, 1.0); ax.legend(fontsize=7)
+            ax.set_title("s139 unanswerability directions")
+            paths.append(_save_fig(fig, f"{name}_f1"))
+        causal = live.get("causal_abstain_logp") if isinstance(live.get("causal_abstain_logp"), dict) else {}
+        if causal:
+            keys = [k for k in ("add", "none", "ablate") if k in causal]
+            vals = [finite(causal[k]) or 0 for k in keys]
+            fig, ax = plt.subplots(figsize=(4.6, 3.0))
+            ax.bar(range(len(keys)), vals, color="#4c72b0", width=0.5)
+            ax.set_xticks(range(len(keys))); ax.set_xticklabels(keys)
+            ax.set_title("s139 causal abstention log-prob")
+            paths.append(_save_fig(fig, f"{name}_causal"))
+
+    if name == "unanspaper":
+        tables = measurements.get("tables") if isinstance(measurements, dict) else None
+        tables = tables if isinstance(tables, dict) else {}
+        if isinstance(tables, dict) and tables:
+            fig, ax = plt.subplots(figsize=(6.4, 2.8))
+            ax.axis("off")
+            ax.text(0.01, 0.5, "result: " + str(tables.get("result", "")), fontsize=7,
+                    va="center")
+            ax.set_title("s139 unanswerability anchors")
+            paths.append(_save_fig(fig, f"{name}_anchors"))
+
     if name == "traject":
         live = measurements.get("live") if isinstance(measurements, dict) else None
         live = live if isinstance(live, dict) else {}
