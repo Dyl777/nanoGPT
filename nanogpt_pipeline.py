@@ -1721,6 +1721,60 @@ def _plot_known(name: str, res: dict, plt) -> List[str]:
             ax.set_title("s137 Fisher projection")
             paths.append(_save_fig(fig, f"{name}_curves"))
 
+    if name == "traject":
+        live = measurements.get("live") if isinstance(measurements, dict) else None
+        live = live if isinstance(live, dict) else {}
+        loo = live.get("leave_one_out") if isinstance(live.get("leave_one_out"), dict) else {}
+        if loo:
+            import numpy as _np
+            keys = [k for k, v in loo.items() if isinstance(v, dict) and "traject_auroc" in v]
+            if keys:
+                x = _np.arange(len(keys))
+                fig, ax = plt.subplots(figsize=(7.2, 3.2))
+                ax.bar(x - 0.26, [finite(loo[k].get("traject_auroc")) or 0 for k in keys],
+                       width=0.25, label="TrajECT")
+                ax.bar(x, [finite(loo[k].get("halt_auroc")) or 0 for k in keys],
+                       width=0.25, label="HALT-like")
+                ax.bar(x + 0.26, [finite(loo[k].get("response_auroc")) or 0 for k in keys],
+                       width=0.25, label="response-level")
+                ax.axhline(0.5, color="k", linestyle="--", linewidth=1)
+                ax.set_xticks(x); ax.set_xticklabels(keys, rotation=30, fontsize=6)
+                ax.set_ylim(0, 1.0); ax.legend(fontsize=7)
+                ax.set_title("s138 leave-one-dataset-out AUROC")
+                paths.append(_save_fig(fig, f"{name}_loo"))
+        pref = live.get("prefix_auroc") if isinstance(live.get("prefix_auroc"), dict) else {}
+        if pref:
+            ks = sorted(pref, key=lambda z: float(z))
+            vals = [finite(pref[k]) or 0 for k in ks]
+            fig, ax = plt.subplots(figsize=(4.8, 3.0))
+            ax.plot([float(k) for k in ks], vals, marker="o")
+            ax.set_xlabel("response prefix fraction"); ax.set_ylabel("AUROC")
+            ax.set_title("s138 prefix AUROC")
+            paths.append(_save_fig(fig, f"{name}_prefix"))
+
+        tr = live.get("failure_transfer") if isinstance(live.get("failure_transfer"), dict) else {}
+        if tr:
+            modes = ["entity", "number", "relation", "other"]
+            mat = [[finite((tr.get(a) or {}).get(b)) or 0 for b in modes] for a in modes]
+            fig, ax = plt.subplots(figsize=(4.8, 3.6))
+            ax.imshow(mat, vmin=0, vmax=1, cmap="Blues")
+            ax.set_xticks(range(len(modes))); ax.set_xticklabels(modes, fontsize=7)
+            ax.set_yticks(range(len(modes))); ax.set_yticklabels(modes, fontsize=7)
+            ax.set_xlabel("test failure mode"); ax.set_ylabel("train failure mode")
+            ax.set_title("s138 cross-failure-mode AUROC")
+            paths.append(_save_fig(fig, f"{name}_failure"))
+
+    if name == "trajectpaper":
+        tables = measurements.get("tables") if isinstance(measurements, dict) else None
+        tables = tables if isinstance(tables, dict) else {}
+        if isinstance(tables, dict) and tables:
+            fig, ax = plt.subplots(figsize=(6.4, 2.8))
+            ax.axis("off")
+            ax.text(0.01, 0.5, "finding: " + str(tables.get("findings", "")), fontsize=7,
+                    va="center")
+            ax.set_title("s138 TrajECT anchors")
+            paths.append(_save_fig(fig, f"{name}_anchors"))
+
     if name == "fisherbench":
         live = measurements.get("live") if isinstance(measurements, dict) else None
         live = live if isinstance(live, dict) else {}
