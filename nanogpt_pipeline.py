@@ -1844,6 +1844,45 @@ def _plot_known(name: str, res: dict, plt) -> List[str]:
             ax.set_title("s141 FWEM anchors")
             paths.append(_save_fig(fig, f"{name}_anchors"))
 
+    if name.startswith("epistemic") and name != "epistemicpaper":
+        live = measurements.get("live") if isinstance(measurements, dict) else None
+        live = live if isinstance(live, dict) else {}
+        cond = live.get("conditions") if isinstance(live.get("conditions"), dict) else {}
+        if cond:
+            labs = list(cond)
+            up = [finite((cond[k] or {}).get("uncertainty_preference")) or 0 for k in labs]
+            nr = [finite((cond[k] or {}).get("norm_regret")) or 0 for k in labs]
+            import numpy as _np
+            x = _np.arange(len(labs))
+            fig, ax = plt.subplots(figsize=(6.4, 3.0))
+            ax.bar(x - 0.18, up, width=0.34, label="uncertainty preference")
+            ax.bar(x + 0.18, nr, width=0.34, label="norm regret")
+            ax.axhline(0.0, color="k", linewidth=0.8)
+            ax.set_xticks(x); ax.set_xticklabels(labs, rotation=20, fontsize=7)
+            ax.legend(fontsize=7); ax.set_title("s143 instruction conditions")
+            paths.append(_save_fig(fig, f"{name}_conditions"))
+        steer = live.get("steering") if isinstance(live.get("steering"), dict) else {}
+        if steer:
+            labs = list(steer)
+            vals = [finite((steer[k] or {}).get("uncertainty_preference")) or 0 for k in labs]
+            fig, ax = plt.subplots(figsize=(4.8, 3.0))
+            ax.bar(range(len(labs)), vals, color="#dd8452", width=0.5)
+            ax.axhline(0.0, color="k", linewidth=0.8)
+            ax.set_xticks(range(len(labs))); ax.set_xticklabels(labs)
+            ax.set_title("s143 steering")
+            paths.append(_save_fig(fig, f"{name}_steering"))
+
+    if name == "epistemicpaper":
+        tables = measurements.get("tables") if isinstance(measurements, dict) else None
+        tables = tables if isinstance(tables, dict) else {}
+        if isinstance(tables, dict) and tables:
+            fig, ax = plt.subplots(figsize=(6.4, 2.8))
+            ax.axis("off")
+            ax.text(0.01, 0.5, "findings: " + str(tables.get("findings", "")), fontsize=7,
+                    va="center")
+            ax.set_title("s143 epistemic anchors")
+            paths.append(_save_fig(fig, f"{name}_anchors"))
+
     if name == "severity":
         live = measurements.get("live") if isinstance(measurements, dict) else None
         live = live if isinstance(live, dict) else {}
