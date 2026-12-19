@@ -1721,6 +1721,104 @@ def _plot_known(name: str, res: dict, plt) -> List[str]:
             ax.set_title("s137 Fisher projection")
             paths.append(_save_fig(fig, f"{name}_curves"))
 
+    if name == "qlatent":
+        live = measurements.get("live") if isinstance(measurements, dict) else None
+        live = live if isinstance(live, dict) else {}
+        res = live.get("results") if isinstance(live.get("results"), dict) else {}
+        if res:
+            labs, vals = [], []
+            for k in ("continuous", "vq_K4", "vq_K16"):
+                v = res.get(k) if isinstance(res.get(k), dict) else {}
+                if "acc" in v:
+                    labs.append(k); vals.append(finite(v.get("acc")) or 0)
+                if "q_latent_prefill_acc" in v:
+                    labs.append(k + "_prefill"); vals.append(finite(v.get("q_latent_prefill_acc")) or 0)
+            if labs:
+                fig, ax = plt.subplots(figsize=(6.0, 3.0))
+                ax.bar(range(len(labs)), vals, color="#4c72b0", width=0.55)
+                ax.set_xticks(range(len(labs))); ax.set_xticklabels(labs, rotation=25, fontsize=7)
+                ax.set_ylim(0, 1.0); ax.set_title("s142 Q-Latent accuracy")
+                paths.append(_save_fig(fig, f"{name}_acc"))
+        # timing bars
+        tl, tv = [], []
+        for k in ("vq_K4", "vq_K16"):
+            v = res.get(k) if isinstance(res.get(k), dict) else {}
+            t = finite(v.get("time_ratio"))
+            if t is not None:
+                tl.append(k + " ratio"); tv.append(t)
+        if tl:
+            fig, ax = plt.subplots(figsize=(4.6, 3.0))
+            ax.bar(range(len(tl)), tv, color="#dd8452", width=0.5)
+            ax.set_xticks(range(len(tl))); ax.set_xticklabels(tl, fontsize=7)
+            ax.set_ylabel("prefill / rollout time"); ax.set_title("s142 Q-Latent timing")
+            paths.append(_save_fig(fig, f"{name}_time"))
+
+    if name.startswith("qlatentgsm"):
+        live = measurements.get("live") if isinstance(measurements, dict) else None
+        live = live if isinstance(live, dict) else {}
+        res = live.get("results") if isinstance(live.get("results"), dict) else {}
+        if res:
+            labs = list(res)
+            acc = [finite((res[k] or {}).get("acc")) or 0 for k in labs]
+            pf = [finite((res[k] or {}).get("prefill_acc")) or 0 for k in labs]
+            fig, ax = plt.subplots(figsize=(7.2, 3.0))
+            import numpy as _np
+            x = _np.arange(len(labs))
+            ax.bar(x - 0.18, acc, width=0.34, label="rollout acc")
+            ax.bar(x + 0.18, pf, width=0.34, label="prefill acc")
+            ax.set_xticks(x); ax.set_xticklabels(labs, rotation=25, fontsize=6)
+            ax.set_ylim(0, 1.0); ax.legend(fontsize=7)
+            ax.set_title("s142 GSM8K latent reasoning (6 slots)")
+            paths.append(_save_fig(fig, f"{name}_acc"))
+            act = [sum((res[k] or {}).get("active_codes", []) or []) for k in labs
+                   if isinstance(res[k], dict) and "active_codes" in res[k]]
+            alabs = [k for k in labs if isinstance(res[k], dict) and "active_codes" in res[k]]
+            if act:
+                fig, ax = plt.subplots(figsize=(6.0, 3.0))
+                ax.bar(range(len(act)), act, color="#dd8452", width=0.5)
+                ax.set_xticks(range(len(act))); ax.set_xticklabels(alabs, rotation=25, fontsize=6)
+                ax.set_ylabel("active codes (sum over 6 slots)")
+                ax.set_title("s142 anti-collapse check")
+                paths.append(_save_fig(fig, f"{name}_active"))
+
+    if name.startswith("qlatentbackbones"):
+        live = measurements.get("live") if isinstance(measurements, dict) else None
+        live = live if isinstance(live, dict) else {}
+        bb = live.get("backbones") if isinstance(live.get("backbones"), dict) else {}
+        if bb:
+            import numpy as _np
+            names = list(bb)
+            cont = []
+            vq = []
+            sd = []
+            for n in names:
+                e = bb.get(n) if isinstance(bb.get(n), dict) else {}
+                c = e.get("continuous") if isinstance(e.get("continuous"), dict) else {}
+                v = e.get("vq_K8_simcot_anticollapse") if isinstance(e.get("vq_K8_simcot_anticollapse"), dict) else {}
+                cont.append(finite(c.get("acc")) or 0)
+                vq.append(finite(v.get("acc")) or 0)
+                sd.append(finite(v.get("step_decoder_acc")) or 0)
+            x = _np.arange(len(names))
+            fig, ax = plt.subplots(figsize=(7.2, 3.0))
+            ax.bar(x - 0.25, cont, width=0.23, label="continuous")
+            ax.bar(x, vq, width=0.23, label="VQ+SIM-CoT+anti-collapse")
+            ax.bar(x + 0.25, sd, width=0.23, label="step decoder")
+            ax.set_xticks(x); ax.set_xticklabels(names, rotation=25, fontsize=6)
+            ax.set_ylim(0, 1.0); ax.legend(fontsize=6)
+            ax.set_title("s142 multi-backbone GSM8K")
+            paths.append(_save_fig(fig, f"{name}_acc"))
+
+    if name == "qlatentpaper":
+        tables = measurements.get("tables") if isinstance(measurements, dict) else None
+        tables = tables if isinstance(tables, dict) else {}
+        if isinstance(tables, dict) and tables:
+            fig, ax = plt.subplots(figsize=(6.4, 2.8))
+            ax.axis("off")
+            ax.text(0.01, 0.5, "finding: " + str(tables.get("finding", "")), fontsize=7,
+                    va="center")
+            ax.set_title("s142 Q-Latent anchors")
+            paths.append(_save_fig(fig, f"{name}_anchors"))
+
     if name in ("fwem", "fwembabilong"):
         live = measurements.get("live") if isinstance(measurements, dict) else None
         live = live if isinstance(live, dict) else {}
