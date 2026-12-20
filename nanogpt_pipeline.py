@@ -1883,6 +1883,35 @@ def _plot_known(name: str, res: dict, plt) -> List[str]:
             ax.set_title("s143 epistemic anchors")
             paths.append(_save_fig(fig, f"{name}_anchors"))
 
+    if name == "jpp":
+        live = measurements.get("live") if isinstance(measurements, dict) else None
+        live = live if isinstance(live, dict) else {}
+        res = live.get("results") if isinstance(live.get("results"), dict) else {}
+        if res:
+            labs = ["jlens", "rlens", "jpp"]
+            vals = [finite((res.get(k) or {}).get("recall@10")) or 0 for k in labs]
+            import numpy as _np
+            fig, ax = plt.subplots(figsize=(5.2, 3.0))
+            ax.bar(range(len(labs)), vals, color=["#4c72b0", "#55a868", "#c44e52"],
+                   width=0.55)
+            ax.set_ylim(0, 1.0)
+            ax.set_xticks(range(len(labs))); ax.set_xticklabels(labs)
+            ax.set_ylabel("recall@10")
+            ax.set_title("s144 J++ Lens on " + str(live.get("slug", "")))
+            paths.append(_save_fig(fig, f"{name}_recall"))
+
+    if name == "jpppaper":
+        tables = measurements.get("tables") if isinstance(measurements, dict) else None
+        tables = tables if isinstance(tables, dict) else {}
+        if isinstance(tables, dict) and tables:
+            fig, ax = plt.subplots(figsize=(6.4, 2.8))
+            ax.axis("off")
+            ax.text(0.01, 0.62, "model: " + str(tables.get("model", "")), fontsize=7)
+            ax.text(0.01, 0.42, "anchors: " + str(tables.get("anchors", "")), fontsize=7)
+            ax.text(0.01, 0.22, "method: " + str(tables.get("method", "")), fontsize=7)
+            ax.set_title("s144 J++ anchors")
+            paths.append(_save_fig(fig, f"{name}_anchors"))
+
     if name == "severity":
         live = measurements.get("live") if isinstance(measurements, dict) else None
         live = live if isinstance(live, dict) else {}
