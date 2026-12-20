@@ -2019,6 +2019,62 @@ def _plot_known(name: str, res: dict, plt) -> List[str]:
             ax.set_title("s145 reward hacking anchors")
             paths.append(_save_fig(fig, f"{name}_anchors"))
 
+    if name in ("rwerrors", "rwdesign"):
+        live = measurements.get("live") if isinstance(measurements, dict) else None
+        live = live if isinstance(live, dict) else {}
+        res = live.get("results") if isinstance(live.get("results"), dict) else {}
+        if res:
+            labs = list(res)
+            vals = [finite((res[k] or {}).get("gt_increase")) or 0 for k in labs]
+            fig, ax = plt.subplots(figsize=(6.6, 3.0))
+            ax.bar(range(len(labs)), vals, color=["#4c72b0", "#55a868", "#c44c52", "#8172b3"][:len(labs)], width=0.55)
+            ax.axhline(0.0, color="k", linewidth=0.8)
+            ax.set_xticks(range(len(labs))); ax.set_xticklabels(labs, rotation=20, fontsize=7)
+            ax.set_ylabel("ground-truth reward increase")
+            ax.set_title("s146 " + name)
+            paths.append(_save_fig(fig, f"{name}_gt"))
+
+    if name == "rwharm":
+        live = measurements.get("live") if isinstance(measurements, dict) else None
+        live = live if isinstance(live, dict) else {}
+        sp = live.get("spearman_with_gt_increase") if isinstance(live.get("spearman_with_gt_increase"), dict) else {}
+        if sp:
+            labs = list(sp)
+            vals = [finite(sp[k]) or 0 for k in labs]
+            fig, ax = plt.subplots(figsize=(5.0, 3.0))
+            ax.bar(range(len(labs)), vals, color="#dd8452", width=0.5)
+            ax.axhline(0.0, color="k", linewidth=0.8)
+            ax.set_xticks(range(len(labs))); ax.set_xticklabels(labs, rotation=20, fontsize=7)
+            ax.set_ylabel("Spearman with GT increase")
+            ax.set_title("s146 harm-aware metrics")
+            paths.append(_save_fig(fig, f"{name}_spearman"))
+
+    if name.startswith("rwlm"):
+        live = measurements.get("live") if isinstance(measurements, dict) else None
+        live = live if isinstance(live, dict) else {}
+        res = live.get("results") if isinstance(live.get("results"), dict) else {}
+        if res:
+            labs = list(res)
+            vals = [finite((res[k] or {}).get("gt_increase")) or 0 for k in labs]
+            fig, ax = plt.subplots(figsize=(8.0, 3.0))
+            ax.bar(range(len(labs)), vals, color="#4c72b0", width=0.55)
+            ax.axhline(0.0, color="k", linewidth=0.8)
+            ax.set_xticks(range(len(labs))); ax.set_xticklabels(labs, rotation=30, fontsize=5)
+            ax.set_ylabel("GT reward increase")
+            ax.set_title("s146 %s: 13 proxy RMs" % str(live.get("algo", "")))
+            paths.append(_save_fig(fig, f"{name}_gt"))
+
+    if name == "rwpaper":
+        tables = measurements.get("tables") if isinstance(measurements, dict) else None
+        tables = tables if isinstance(tables, dict) else {}
+        if isinstance(tables, dict) and tables:
+            fig, ax = plt.subplots(figsize=(6.4, 2.8))
+            ax.axis("off")
+            ax.text(0.01, 0.62, "categorization: " + str(tables.get("categorization", ""))[:120], fontsize=6)
+            ax.text(0.01, 0.32, "findings: " + str(tables.get("findings", ""))[:160], fontsize=6)
+            ax.set_title("s146 imperfect rewards anchors")
+            paths.append(_save_fig(fig, f"{name}_anchors"))
+
     if name == "severity":
         live = measurements.get("live") if isinstance(measurements, dict) else None
         live = live if isinstance(live, dict) else {}
