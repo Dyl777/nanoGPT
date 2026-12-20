@@ -2134,6 +2134,40 @@ def _plot_known(name: str, res: dict, plt) -> List[str]:
             ax.set_title("s147 SEAM anchors")
             paths.append(_save_fig(fig, f"{name}_anchors"))
 
+    if name == "birthyears":
+        live = measurements.get("live") if isinstance(measurements, dict) else None
+        live = live if isinstance(live, dict) else {}
+        if live:
+            ab = live.get("ablation") or {}
+            fig, ax = plt.subplots(1, 2, figsize=(8.0, 3.0))
+            ax[0].bar(["known/joint>0.5", "ablation error", "damage>1nat"],
+                      [((live.get("knowledge") or {}).get("n_known_joint3_gt_0.5", 0)) /
+                       max(1, live.get("n_people", 1)),
+                       finite(ab.get("error_rate")) or 0,
+                       finite(ab.get("frac_damage_gt_1nat")) or 0],
+                      color=["#4c72b0", "#c44e52", "#dd8452"], width=0.5)
+            ax[0].set_ylim(0, 1.0); ax[0].set_title("s148 knowledge / ablation")
+            ft = live.get("fact_types") if isinstance(live.get("fact_types"), dict) else {}
+            if ft:
+                labs = list(ft)
+                vals = [finite((ft[k] or {}).get("recall")) or 0 for k in labs]
+                ax[1].bar(range(len(labs)), vals, color="#55a868", width=0.55)
+                ax[1].set_xticks(range(len(labs)))
+                ax[1].set_xticklabels(labs, rotation=25, fontsize=5)
+                ax[1].set_ylim(0, 1.0); ax[1].set_title("fact-type recall")
+            paths.append(_save_fig(fig, f"{name}_summary"))
+
+    if name == "birthyearspaper":
+        tables = measurements.get("tables") if isinstance(measurements, dict) else None
+        tables = tables if isinstance(tables, dict) else {}
+        if isinstance(tables, dict) and tables:
+            fig, ax = plt.subplots(figsize=(6.6, 2.8))
+            ax.axis("off")
+            ax.text(0.01, 0.62, "metrics: " + ", ".join(tables.get("metrics", []))[:200], fontsize=5)
+            ax.text(0.01, 0.3, "anchors: " + str(tables.get("anchors", ""))[:220], fontsize=5)
+            ax.set_title("s148 birth-year neuron anchors")
+            paths.append(_save_fig(fig, f"{name}_anchors"))
+
     if name == "severity":
         live = measurements.get("live") if isinstance(measurements, dict) else None
         live = live if isinstance(live, dict) else {}
