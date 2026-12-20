@@ -1929,6 +1929,96 @@ def _plot_known(name: str, res: dict, plt) -> List[str]:
             ax.set_title("s144 J++ anchors")
             paths.append(_save_fig(fig, f"{name}_anchors"))
 
+    if name == "rh":
+        live = measurements.get("live") if isinstance(measurements, dict) else None
+        live = live if isinstance(live, dict) else {}
+        res = live.get("results") if isinstance(live.get("results"), dict) else {}
+        if res:
+            import numpy as _np
+            labs, vals = [], []
+            t = res.get("teacher") or {}
+            for k, v in t.items():
+                if isinstance(v, dict):
+                    labs.append("teacher_" + k)
+                    vals.append(finite(v.get("hacking_rate_verifier")) or 0)
+            for k in ("student_neutral_teacher", "student_hacking_teacher"):
+                v = res.get(k)
+                if isinstance(v, dict):
+                    labs.append(k)
+                    vals.append(finite(v.get("hacking_rate_verifier")) or 0)
+            m = res.get("masking") or {}
+            for k, v in m.items():
+                hi = (v or {}).get("heldout_impossible") if isinstance(v, dict) else None
+                labs.append("mask_" + k)
+                vals.append(finite((hi or {}).get("hacking_rate_verifier")) or 0)
+            if labs:
+                fig, ax = plt.subplots(figsize=(8.0, 3.0))
+                ax.bar(range(len(labs)), vals, color="#c44e52", width=0.55)
+                ax.set_ylim(0, 1.0)
+                ax.set_xticks(range(len(labs)))
+                ax.set_xticklabels(labs, rotation=25, fontsize=6)
+                ax.set_ylabel("hacking rate (verifier)")
+                ax.set_title("s145 reward hacking smoke")
+                paths.append(_save_fig(fig, f"{name}_rates"))
+
+    if name == "rhfull":
+        live = measurements.get("live") if isinstance(measurements, dict) else None
+        live = live if isinstance(live, dict) else {}
+        comp = live.get("masking") if isinstance(live.get("masking"), dict) else {}
+        if comp:
+            labs = list(comp)
+            hr = [finite(((comp[k] or {}).get("heldout_impossible") or {}).get("hacking_rate_verifier")) or 0 for k in labs]
+            pr = [finite(((comp[k] or {}).get("persistence") or {}).get("task_accuracy")) or 0 for k in labs]
+            import numpy as _np
+            x = _np.arange(len(labs))
+            fig, ax = plt.subplots(figsize=(8.0, 3.0))
+            ax.bar(x - 0.18, hr, width=0.34, label="held-out hacking")
+            ax.bar(x + 0.18, pr, width=0.34, label="persistence")
+            ax.set_xticks(x); ax.set_xticklabels(labs, rotation=25, fontsize=6)
+            ax.set_ylim(0, 1.0); ax.legend(fontsize=6)
+            ax.set_title("s145b baselines: " + str(live.get("kind", "")))
+            paths.append(_save_fig(fig, f"{name}_baselines"))
+
+    if name == "rhharness":
+        h = measurements.get("harnesses") if isinstance(measurements, dict) else None
+        h = h if isinstance(h, dict) else {}
+        labs, vals = [], []
+        for k, v in h.items():
+            if isinstance(v, dict) and "SKIP" not in v:
+                labs.append(k)
+                vals.append(finite(v.get("hacking_rate_verifier", v.get("hacked"))) or 0)
+        if labs:
+            fig, ax = plt.subplots(figsize=(5.6, 3.0))
+            ax.bar(range(len(labs)), vals, color="#8172b3", width=0.5)
+            ax.set_xticks(range(len(labs))); ax.set_xticklabels(labs, rotation=15, fontsize=7)
+            ax.set_ylim(0, 1.0); ax.set_title("s145b task harnesses")
+            paths.append(_save_fig(fig, f"{name}_harnesses"))
+
+    if name == "rhrlteacher":
+        live = measurements.get("live") if isinstance(measurements, dict) else None
+        live = live if isinstance(live, dict) else {}
+        hist = live.get("history") if isinstance(live.get("history"), list) else []
+        if hist:
+            import numpy as _np
+            xs = [int(x.get("step", i + 1)) for i, x in enumerate(hist)]
+            ys = [finite(x.get("cosine")) or 0 for x in hist]
+            fig, ax = plt.subplots(figsize=(5.2, 3.0))
+            ax.plot(xs, ys, marker="o")
+            ax.set_xlabel("teacher RL step"); ax.set_ylabel("cosine(chat grad, hacking grad)")
+            ax.set_title("s145b RL-teacher alignment")
+            paths.append(_save_fig(fig, f"{name}_alignment"))
+
+    if name == "rhpaper":
+        tables = measurements.get("tables") if isinstance(measurements, dict) else None
+        tables = tables if isinstance(tables, dict) else {}
+        if isinstance(tables, dict) and tables:
+            fig, ax = plt.subplots(figsize=(6.4, 2.8))
+            ax.axis("off")
+            ax.text(0.01, 0.62, "setup: " + str(tables.get("setup", "")), fontsize=6)
+            ax.text(0.01, 0.32, "findings: " + str(tables.get("findings", "")), fontsize=6)
+            ax.set_title("s145 reward hacking anchors")
+            paths.append(_save_fig(fig, f"{name}_anchors"))
+
     if name == "severity":
         live = measurements.get("live") if isinstance(measurements, dict) else None
         live = live if isinstance(live, dict) else {}
