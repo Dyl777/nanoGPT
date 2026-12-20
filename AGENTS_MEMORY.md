@@ -131,6 +131,11 @@ them to every change in this repository.
   `validate_errors: 0`, `compile_ok: true`, `skip_count: 0`, empty
   `unimplemented`, `limits_cover: false`, `placement_ok: true`; otherwise the
   final answer is blocked.
+- Mechanisms described in the paper (e.g. meta trial/swap, exponential-race
+  nomination, paper config, paper benchmarks) count as requested work. A
+  `deviations` list in a final decision is a **FAIL** unless the user explicitly
+  approved that deviation in-session (`deviations_approved: true`). Do not
+  downgrade unimplemented paper mechanisms to "deviations" or "limitations".
 - Do not edit this gate section to weaken it. The existing rules above are
   unchanged; this section only makes them executable.
 

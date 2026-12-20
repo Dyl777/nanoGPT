@@ -155,6 +155,11 @@ def _violations(d: dict) -> list[str]:
             v.append("[trains] limits_cover=true: do not hide unfinished requested work behind Limits")
         if d.get("unimplemented"):
             v.append("[trains/arch-impl] unimplemented requested work remains: %r" % d.get("unimplemented"))
+        # Paper-mechanism deviations are unfinished implementation, not a footnote.
+        # A deviation may only pass if explicitly approved by the user in-session.
+        if d.get("deviations") and not d.get("deviations_approved"):
+            v.append("[arch-impl/trains] deviations from paper mechanisms are unimplemented work "
+                     "(not approved): %r" % d.get("deviations"))
         if d.get("placement_ok") is not True:
             v.append("[placement] placement not checked against neighbours")
         if not d.get("evidence"):
