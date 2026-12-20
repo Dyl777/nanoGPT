@@ -1883,6 +1883,23 @@ def _plot_known(name: str, res: dict, plt) -> List[str]:
             ax.set_title("s143 epistemic anchors")
             paths.append(_save_fig(fig, f"{name}_anchors"))
 
+    if name.startswith("jppgrid"):
+        live = measurements.get("live") if isinstance(measurements, dict) else None
+        live = live if isinstance(live, dict) else {}
+        macro = live.get("macro") if isinstance(live.get("macro"), dict) else {}
+        if macro:
+            labs = list(macro)
+            vals = [finite((macro[k] or {}).get("macro_word_recall@10")) or 0 for k in labs]
+            import numpy as _np
+            fig, ax = plt.subplots(figsize=(7.2, 3.0))
+            ax.bar(range(len(labs)), vals, color="#4c72b0", width=0.55)
+            ax.set_ylim(0, 1.0)
+            ax.set_xticks(range(len(labs)))
+            ax.set_xticklabels(labs, rotation=20, fontsize=6)
+            ax.set_ylabel("macro word recall@10")
+            ax.set_title("s144 36-run grid: 6 tasks x 6 methods")
+            paths.append(_save_fig(fig, f"{name}_macro"))
+
     if name == "jpp":
         live = measurements.get("live") if isinstance(measurements, dict) else None
         live = live if isinstance(live, dict) else {}
