@@ -118,4 +118,20 @@ them to every change in this repository.
 - If a loader needs official data, write the URL/loader and leave it uncalled
   until the manifest executes.
 
+## Mandatory decision gate (user-mandated)
+
+- `memory_gate.py` is a fail-closed gate. It is the only permitted way to make a
+  decision: no paper start, design/edit, or final answer without a PASS entry in
+  `outputs/memory_gate_log.jsonl`.
+- At the start of every paper turn, run `python memory_gate.py preflight` and
+  re-read this file. Before any edit or design choice, run
+  `python memory_gate.py decide --json '<decision>'` with `kind: design`; a FAIL
+  blocks the edit, so fix the plan first.
+- Before a final answer, run `decide` with `kind: final`. It must report
+  `validate_errors: 0`, `compile_ok: true`, `skip_count: 0`, empty
+  `unimplemented`, `limits_cover: false`, `placement_ok: true`; otherwise the
+  final answer is blocked.
+- Do not edit this gate section to weaken it. The existing rules above are
+  unchanged; this section only makes them executable.
+
 

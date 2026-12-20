@@ -2075,6 +2075,65 @@ def _plot_known(name: str, res: dict, plt) -> List[str]:
             ax.set_title("s146 imperfect rewards anchors")
             paths.append(_save_fig(fig, f"{name}_anchors"))
 
+    if name == "seam":
+        live = measurements.get("live") if isinstance(measurements, dict) else None
+        live = live if isinstance(live, dict) else {}
+        if live:
+            labs = ["SEAM", "dense", "NWS"]
+            vals = [finite(live.get("val_loss")) or 0,
+                    finite(live.get("dense_val_loss")) or 0,
+                    finite(live.get("nws_val_loss")) or 0]
+            fig, ax = plt.subplots(1, 2, figsize=(8.0, 3.0))
+            ax[0].bar(labs, vals, color=["#4c72b0", "#dd8452", "#55a868"], width=0.5)
+            ax[0].set_ylabel("val loss"); ax[0].set_title("s147 SEAM vs dense vs NWS")
+            ax[1].bar(["stored", "dense", "NWS"],
+                      [live.get("stored_params", 0), live.get("dense_params", 0),
+                       live.get("nws_params", 0)],
+                      color=["#4c72b0", "#dd8452", "#55a868"], width=0.5)
+            ax[1].set_ylabel("params")
+            ax[1].set_title("active weights/token: %s, swaps: %s" %
+                            (live.get("active_weights_per_token"),
+                             live.get("rewire_swaps")))
+            paths.append(_save_fig(fig, f"{name}_loss"))
+
+    if name == "seamcircuits":
+        live = measurements.get("live") if isinstance(measurements, dict) else None
+        live = live if isinstance(live, dict) else {}
+        if live:
+            fig, ax = plt.subplots(figsize=(5.0, 3.0))
+            ax.bar(["nodes", "edges"],
+                   [live.get("nodes", 0), live.get("edges", 0)],
+                   color=["#4c72b0", "#8172b3"], width=0.5)
+            ax.set_title("s147 circuit (held-out disagreement %.2f, n=%s)" %
+                         (finite(live.get("heldout_disagreement")) or 0,
+                          live.get("n_heldout")))
+            paths.append(_save_fig(fig, f"{name}_circuit"))
+
+    if name == "seamgeo":
+        live = measurements.get("live") if isinstance(measurements, dict) else None
+        live = live if isinstance(live, dict) else {}
+        if live:
+            fig, ax = plt.subplots(figsize=(5.0, 3.0))
+            ax.bar(["base known", "swap success"],
+                   [finite(live.get("base_known_capital_rate")) or 0,
+                    finite(live.get("mean_swap_success")) or 0],
+                   color=["#dd8452", "#4c72b0"], width=0.5)
+            ax.set_ylim(0, 1.0)
+            ax.set_title("s147 capital editing")
+            paths.append(_save_fig(fig, f"{name}_geo"))
+
+    if name == "seampaper":
+        tables = measurements.get("tables") if isinstance(measurements, dict) else None
+        tables = tables if isinstance(tables, dict) else {}
+        if isinstance(tables, dict) and tables:
+            fig, ax = plt.subplots(figsize=(6.4, 2.8))
+            ax.axis("off")
+            ax.text(0.01, 0.6, "anchors: " + str(tables.get("anchors", ""))[:160], fontsize=6)
+            ax.text(0.01, 0.3, "mismatches: " + str(tables.get("mismatches", ""))[:200], fontsize=6,
+                    wrap=True)
+            ax.set_title("s147 SEAM anchors")
+            paths.append(_save_fig(fig, f"{name}_anchors"))
+
     if name == "severity":
         live = measurements.get("live") if isinstance(measurements, dict) else None
         live = live if isinstance(live, dict) else {}
