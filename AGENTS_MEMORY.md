@@ -158,5 +158,15 @@ them to every change in this repository.
 - Before finalising a paper, enumerate the impl axes affecting it, state which
   combinations are implemented and gated, and run the per-impl paths. Never
   ship one path's extraction code as if it covered the matrix.
+- **Do not duplicate impl-independent code across per-impl gates.** The s149 NLA
+  five-gate layout repeated the entire section (markdown, loaders, pooler, AV/AR,
+  evals, wire) five times (19.7k lines / 5.5 MB); the user rejected this as not
+  maximising code reuse. Correct pattern: **one shared copy** of markdown,
+  substrate, loaders, AV/AR, evals, runners, benchmarks and wire; per-impl
+  `@Impl` gates contain **only** the impl-specific accessor/extraction
+  functions (plus any genuinely impl-specific small helpers). The shared runner
+  calls the accessor by name. Gate the shared section once on the technique's
+  own axis when it is axis-specific; do not clone the whole section per Arch
+  value. Only genuinely impl-specific artifacts belong in per-impl gates.
 
 

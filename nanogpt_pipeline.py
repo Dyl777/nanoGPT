@@ -868,6 +868,219 @@ def _plot_nla(name, measurements, plt, finite):
     return paths
 
 
+
+def _plot_nba(name, measurements, plt, finite):
+    """s150 Neuron-Based Attention plots. Never raises; emits only finite numbers.
+    Stems: nba_fidelity, nba_context_kl, nba_sparsity_rates, nba_sparsity_mass, nba_bands_kl,
+    nba_bands_potency, nba_k_attn_mass, nba_weak_random, nba_credit, nba_ov_retention,
+    nba_reader, nba_stability; nbabench_retrieval, nbabench_verbatim, nbabench_instruction;
+    nbacompare_kl, nbacompare_pair_share, nbacompare_cancel, nbacompare_stability,
+    nbacompare_uncapped; nbapaper_anchors, nbapaper_deltas."""
+    paths = []
+    live = measurements if isinstance(measurements, dict) else {}
+
+    def _bars(labels, vals, color, title, ylabel, stem, ylim=None, rot=20):
+        labs = [str(l) for l, v in zip(labels, vals) if v is not None]
+        vv = [float(v) for v in vals if v is not None]
+        if not labs:
+            return
+        if not isinstance(color, (list, tuple)):
+            color = [color] * len(labs)
+        fig, ax = plt.subplots(figsize=(max(4.8, 0.62 * len(labs) + 2.2), 3.2))
+        ax.bar(range(len(labs)), vv, color=color[:len(labs)], width=0.55)
+        ax.set_xticks(range(len(labs)))
+        ax.set_xticklabels(labs, rotation=rot, fontsize=6, ha="right")
+        ax.set_ylabel(ylabel)
+        ax.set_title(title)
+        if ylim is not None:
+            ax.set_ylim(*ylim)
+        paths.append(_save_fig(fig, f"{name}_{stem}"))
+
+    def _lines(xs, series, title, xlabel, ylabel, stem):
+        if not xs:
+            return
+        fig, ax = plt.subplots(figsize=(6.2, 3.3))
+        any_line = False
+        for lab, ys in series.items():
+            pts = [(x, finite(y)) for x, y in zip(xs, ys)]
+            pts = [(x, y) for x, y in pts if y is not None]
+            if not pts:
+                continue
+            ax.plot([p[0] for p in pts], [p[1] for p in pts], marker="o", label=str(lab))
+            any_line = True
+        if not any_line:
+            plt.close(fig)
+            return
+        ax.set_xlabel(xlabel)
+        ax.set_ylabel(ylabel)
+        ax.set_title(title)
+        if len(series) > 1:
+            ax.legend(fontsize=6)
+        paths.append(_save_fig(fig, f"{name}_{stem}"))
+
+    if name == "nba":
+        fid = live.get("fidelity", {}) if isinstance(live.get("fidelity"), dict) else {}
+        if fid:
+            _bars(["native NLL", "neuron NLL"],
+                  [finite(fid.get("nll_native")), finite(fid.get("nll_neuron"))],
+                  ["#777777", "#4c72b0"], "s150: held-out NLL (native vs QK-neuron)",
+                  "nats/token", "fidelity", rot=0)
+        lad = live.get("context_ladder", {}) if isinstance(live.get("context_ladder"), dict) else {}
+        if lad:
+            ks = sorted(lad, key=lambda x: int(x))
+            _lines([int(k) for k in ks],
+                   {"next-token KL": [finite((lad[k] or {}).get("next_token_kl")) for k in ks]},
+                   "s150: next-token KL vs context length", "context length", "KL (nats)", "context_kl")
+        sp = live.get("sparsity", {}) if isinstance(live.get("sparsity"), dict) else {}
+        if sp:
+            q, k, ov = sp.get("q", {}) or {}, sp.get("k", {}) or {}, sp.get("ov", {}) or {}
+            _bars(["Q mean rate", "K mean rate"], [finite(q.get("mean_rate")), finite(k.get("mean_rate"))],
+                  ["#8172b3", "#dd8452"], "s150: mean neuron firing rate", "fraction of tokens",
+                  "sparsity_rates", rot=0)
+            _bars(["Q", "K", "OV"],
+                  [finite(q.get("pct_units_for_90pct_mass")),
+                   finite(k.get("pct_units_for_90pct_mass")),
+                   finite(ov.get("pct_units_for_90pct_mass"))],
+                  ["#4c72b0", "#55a868", "#c44e52"],
+                  "s150: % units needed for 90% of L1 write mass", "% of units", "sparsity_mass",
+                  rot=0, ylim=(0, 105))
+        bd = live.get("bands", {}) if isinstance(live.get("bands"), dict) else {}
+        if bd:
+            bands = bd.get("bands", [])
+            bq, bk = bd.get("q", {}) or {}, bd.get("k", {}) or {}
+            _lines(list(range(len(bands))),
+                   {"Q drop-band KL": [finite(v) for v in bq.get("drop_band_kl", [])],
+                    "K drop-band KL": [finite(v) for v in bk.get("drop_band_kl", [])]},
+                   "s150: causal band ablation KL (drop band only)", "activation band (<p50 .. p99+)",
+                   "next-token KL", "bands_kl")
+            _bars(bands, bq.get("per_firing", []), "#4c72b0",
+                  "s150: per-firing potency (Q, vs <p50)", "relative KL / firing",
+                  "bands_potency", rot=15)
+            _bars(bands, bd.get("k_attn_mass", []), "#dd8452",
+                  "s150: attention-received key mass by band", "share", "k_attn_mass")
+            wr = bd.get("weak_vs_random", {}) if isinstance(bd.get("weak_vs_random"), dict) else {}
+            if wr:
+                labs, vals, cols = [], [], []
+                for side, col in (("q", "#4c72b0"), ("k", "#55a868"), ("ov", "#c44e52")):
+                    r = wr.get(side) or {}
+                    if r:
+                        labs += [side + " weak", side + " random"]
+                        vals += [finite(r.get("weak_drop_kl")), finite(r.get("random_matched_mass_kl"))]
+                        cols += [col, col]
+                _bars(labs, vals, cols, "s150: weak-band vs matched-mass random removal KL",
+                      "next-token KL", "weak_random")
+            ovr = bd.get("ov_retention_kl", {}) if isinstance(bd.get("ov_retention_kl"), dict) else {}
+            if ovr:
+                ks = sorted(ovr, key=lambda x: float(x))
+                _lines([float(k) for k in ks], {"OV KL": [finite(ovr[k]) for k in ks]},
+                       "s150: OV-neuron retention (top fraction kept per token)",
+                       "fraction of OV activations kept", "next-token KL", "ov_retention")
+        cr = live.get("credit", {}) if isinstance(live.get("credit"), dict) else {}
+        if cr and "pair_share_pct" in cr:
+            _bars(["pair share %", "cancellation (x)", "n80 pos pairs", "n_suff net pairs"],
+                  [finite(cr.get("pair_share_pct")), finite(cr.get("cancellation_median")),
+                   finite(cr.get("n80_positive_pairs_median")), finite(cr.get("n_suff_net_pairs_median"))],
+                  ["#55a868", "#4c72b0", "#dd8452", "#8172b3"],
+                  "s150: circuit cleanliness on strong links", "value", "credit", rot=12)
+        rd = live.get("reader_proxy", {}) if isinstance(live.get("reader_proxy"), dict) else {}
+        if rd and rd.get("p50") is not None:
+            _bars(["p99.9", "p50", "same-word p50"],
+                  [finite(rd.get("p99.9")), finite(rd.get("p50")), finite(rd.get("same_word_p50"))],
+                  "#8172b3", "s150: local blind reader proxy (binary, chance 0.5)", "balanced accuracy",
+                  "reader", ylim=(0, 1), rot=10)
+        st = live.get("stability", {}) if isinstance(live.get("stability"), dict) else {}
+        if st and isinstance(st.get("q"), dict):
+            _bars(["Q 2-seed match", "K 2-seed match"],
+                  [finite(st["q"].get("fraction_r_gt_0.7")),
+                   finite((st.get("k") or {}).get("fraction_r_gt_0.7"))],
+                  ["#4c72b0", "#dd8452"], "s150: two-seed neuron match (Pearson r > 0.7)", "fraction",
+                  "stability", ylim=(0, 1), rot=0)
+
+    if name == "nbabench":
+        ret = live.get("long_context_retrieval", {}) if isinstance(live.get("long_context_retrieval"), dict) else {}
+        tasks = [k for k in ("passkey", "mk_niah", "mv_niah", "vt_4hop", "cwe")
+                 if isinstance(ret.get(k), dict)]
+        if tasks:
+            import numpy as _np
+            x = _np.arange(len(tasks))
+            fig, ax = plt.subplots(figsize=(6.6, 3.1))
+            ax.bar(x - 0.18, [finite(ret[t].get("native_acc")) or 0 for t in tasks], width=0.34, label="native")
+            ax.bar(x + 0.18, [finite(ret[t].get("neuron_acc")) or 0 for t in tasks], width=0.34, label="QK-neuron")
+            ax.set_xticks(x); ax.set_xticklabels(tasks, fontsize=7)
+            ax.set_ylim(0, 1.02); ax.set_ylabel("direct-answer accuracy")
+            ax.set_title("s150: long-context direct-answer retrieval (live)")
+            ax.legend(fontsize=6)
+            paths.append(_save_fig(fig, f"{name}_retrieval"))
+        vb = live.get("verbatim", {}) if isinstance(live.get("verbatim"), dict) else {}
+        if vb and isinstance(vb.get("native"), dict):
+            _bars(["native TF", "neuron TF", "native greedy", "neuron greedy"],
+                  [finite(vb["native"].get("tf_token_acc")), finite(vb["neuron"].get("tf_token_acc")),
+                   finite(vb["native"].get("greedy_exact_match")), finite(vb["neuron"].get("greedy_exact_match"))],
+                  ["#777777", "#4c72b0", "#777777", "#4c72b0"],
+                  "s150: verbatim memorization (22 passages, live)", "accuracy", "verbatim", rot=10)
+        ins = live.get("instruction", {}) if isinstance(live.get("instruction"), dict) else {}
+        if ins and isinstance(ins.get("native"), dict):
+            _bars(["native", "neuron"],
+                  [finite(ins["native"].get("exact_match")), finite(ins["neuron"].get("exact_match"))],
+                  ["#777777", "#4c72b0"], "s150: live instruction following", "exact match",
+                  "instruction", ylim=(0, 1), rot=0)
+
+    if name == "nbacompare":
+        capped = live.get("capped", {}) if isinstance(live.get("capped"), dict) else {}
+        names = list(capped)
+        if names:
+            mean = lambda n, k: finite(((capped[n] or {}).get("mean") or {}).get(k))
+            _bars(names, [mean(n, "next_token_kl") for n in names], "#4c72b0",
+                  "s150 compare: next-token KL by dictionary method", "KL (nats)", "kl", rot=30)
+            _bars(names, [mean(n, "pair_share_pct") for n in names], "#55a868",
+                  "s150 compare: pair share of centered score", "%", "pair_share", ylim=(0, 105), rot=30)
+            _bars(names, [mean(n, "cancellation_median") for n in names], "#dd8452",
+                  "s150 compare: median pair cancellation", "sum|C| / |sum C|", "cancel", rot=30)
+            _bars(names, [mean(n, "n80_positive_pairs_median") for n in names], "#8172b3",
+                  "s150 compare: pairs for 80% positive mass (median)", "pairs", "n80", rot=30)
+        stab = live.get("stability", {}) if isinstance(live.get("stability"), dict) else {}
+        sn = [n for n in names if isinstance(stab.get(n), dict)]
+        if sn:
+            vals = []
+            for n in sn:
+                s = stab[n]
+                qv = finite(((s.get("q") or {}) if isinstance(s.get("q"), dict) else {}).get("fraction_r_gt_0.7"))
+                kv = finite(((s.get("k") or {}) if isinstance(s.get("k"), dict) else {}).get("fraction_r_gt_0.7"))
+                vals.append(None if (qv is None and kv is None) else ((qv or 0) + (kv or 0)) / 2.0)
+            _bars(sn, vals, "#8172b3", "s150 compare: two-seed neuron match (Q/K mean)", "fraction r>0.7",
+                  "stability", ylim=(0, 1), rot=30)
+        unc = live.get("uncapped", {}) if isinstance(live.get("uncapped"), dict) else {}
+        un = list(unc)
+        if un:
+            _bars(un, [finite((((unc[n] or {}).get("q") or {})).get("credit_from_dense_ge_20pct")) for n in un],
+                  "#c44e52", "s150 Table 1: credit from dense (>=20%) neurons (Q)", "credit share",
+                  "uncapped_dense", ylim=(0, 1), rot=30)
+            _bars(un, [finite((((unc[n] or {}).get("q") or {})).get("credit_weighted_firing_rate")) for n in un],
+                  "#4c72b0", "s150 Table 1: credit-weighted firing rate (Q)", "rate", "uncapped_cwf", rot=30)
+    if name == "nbapaper":
+        t = live.get("tables", {}) if isinstance(live.get("tables"), dict) else {}
+        if t:
+            fig, ax = plt.subplots(figsize=(7.4, 4.4)); ax.axis("off")
+            arch = t.get("architecture", {})
+            ax.text(0.01, 0.93, "s150 anchors: " + str(t.get("title", ""))[:90], fontsize=8)
+            ax.text(0.01, 0.82, "model: " + str(t.get("model", ""))[:120], fontsize=6)
+            ax.text(0.01, 0.72, "arch: " + str(arch)[:190], fontsize=5.5, wrap=True)
+            ax.text(0.01, 0.55, "KL: " + str(t.get("kl", {}))[:200], fontsize=5.5, wrap=True)
+            ax.text(0.01, 0.38, "sparsity: " + str(t.get("sparsity", {}))[:200], fontsize=5.5, wrap=True)
+            ver = t.get("verification", {})
+            ax.text(0.01, 0.18, "mismatches: " + " | ".join(str(x) for x in ver.get("checked", [])[:4])[:240],
+                    fontsize=5, wrap=True)
+            ax.set_title("s150 paper anchors (not live results)")
+            paths.append(_save_fig(fig, f"{name}_anchors"))
+            bm = t.get("benchmarks", {})
+            if isinstance(bm, dict) and bm:
+                keys = list(bm)
+                deltas = [finite(v[2]) if isinstance(v, (list, tuple)) and len(v) > 2 else None for v in bm.values()]
+                _bars(keys, deltas, "#c44e52", "s150 paper anchors: benchmark delta (pp, QK-neuron minus original)",
+                      "delta (pp)", "deltas", rot=30)
+    return paths
+
+
 def plot_result(name: str, res: Any) -> List[str]:
     """Emit whatever curves the result dict can support. Never raises."""
     paths = []
@@ -6616,6 +6829,11 @@ def _plot_known(name: str, res: dict, plt) -> List[str]:
     if name in ("nla", "nlaaudit", "nlaaux", "nladyn", "nlapaper"):
         try:
             paths.extend(_plot_nla(name, measurements, plt, finite))
+        except Exception:
+            pass
+    if name in ("nba", "nbabench", "nbacompare", "nbapaper"):
+        try:
+            paths.extend(_plot_nba(name, measurements, plt, finite))
         except Exception:
             pass
     return paths
