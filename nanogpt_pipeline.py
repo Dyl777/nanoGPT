@@ -545,6 +545,329 @@ def _save_fig(fig, stem: str) -> str:
     return str(path)
 
 
+def _plot_nla(name, measurements, plt, finite):
+    """s149 NLA plots. Never raises; emits only when the result dict carries finite numbers.
+    Plot stems: nla_recipe_delta, nla_eval_by_variant, nla_claim_accuracy, nla_steering_alpha,
+    nla_widths; nlaaudit_latent, nlaaudit_hint, nlaaudit_fabrication, nlaaudit_reader;
+    nlaaux_taboo, nlaaux_math, nlaaux_claim, nlaaux_steering; nladyn_curves, nladyn_delta100,
+    nladyn_recon, nladyn_representation; nlapaper_anchors, nlapaper_config."""
+    paths = []
+    live = measurements.get("live") if isinstance(measurements, dict) else None
+    tables = measurements.get("tables") if isinstance(measurements, dict) else None
+    tables = tables if isinstance(tables, dict) else {}
+
+    def _bars(labels, vals, color, title, ylabel, stem, ylim=None, rot=20):
+        labs = [str(l) for l, v in zip(labels, vals) if v is not None]
+        vv = [float(v) for v in vals if v is not None]
+        if not labs:
+            return
+        fig, ax = plt.subplots(figsize=(max(4.6, 0.55 * len(labs) + 2.2), 3.2))
+        ax.bar(range(len(labs)), vv, color=color, width=0.55)
+        ax.set_xticks(range(len(labs)))
+        ax.set_xticklabels(labs, rotation=rot, fontsize=6, ha="right")
+        ax.set_ylabel(ylabel)
+        ax.set_title(title)
+        if ylim is not None:
+            ax.set_ylim(*ylim)
+        paths.append(_save_fig(fig, f"{name}_{stem}"))
+
+    def _lines(xs, series, title, xlabel, ylabel, stem):
+        if not xs:
+            return
+        fig, ax = plt.subplots(figsize=(6.2, 3.4))
+        any_line = False
+        for lab, ys in series.items():
+            pts = [(x, finite(y)) for x, y in zip(xs, ys)]
+            pts = [(x, y) for x, y in pts if y is not None]
+            if not pts:
+                continue
+            ax.plot([p[0] for p in pts], [p[1] for p in pts], marker="o", label=str(lab))
+            any_line = True
+        if not any_line:
+            plt.close(fig)
+            return
+        ax.set_xlabel(xlabel)
+        ax.set_ylabel(ylabel)
+        ax.set_title(title)
+        if len(series) > 1:
+            ax.legend(fontsize=6)
+        paths.append(_save_fig(fig, f"{name}_{stem}"))
+
+    if name != "nlapaper" and (not isinstance(live, dict) or not live):
+        return paths
+
+    if name == "nla":
+        # ---- recipe delta vs baseline (Fig. 4 analogue) ----
+        d = live.get("deltas_vs_baseline") if isinstance(live.get("deltas_vs_baseline"), dict) else {}
+        if d:
+            items = [(k, finite(v)) for k, v in d.items() if finite(v) is not None]
+            if items:
+                _bars([k for k, _ in items], [v for _, v in items], "#4c72b0",
+                      "s149 NLA: improved (supervised) minus baseline (pp)", "delta (pp)",
+                      "recipe_delta", rot=30)
+        # ---- headline metrics per variant ----
+        hv = live.get("variants") if isinstance(live.get("variants"), dict) else {}
+        series = {}
+        metrics = ["latent_macro", "hint_auroc", "taboo_recovery", "claims_accuracy", "steering_alpha1"]
+        for v, st in hv.items():
+            hl = (st or {}).get("headline") if isinstance(st, dict) else None
+            if isinstance(hl, dict):
+                series[str(v)] = [finite(hl.get(m)) for m in metrics]
+        if series:
+            import numpy as _np
+            labels = list(series)
+            x = _np.arange(len(metrics))
+            w = 0.8 / max(1, len(labels))
+            fig, ax = plt.subplots(figsize=(7.2, 3.3))
+            for j, lab in enumerate(labels):
+                vals = [0.0 if v is None else v for v in series[lab]]
+                ax.bar(x + (j - (len(labels) - 1) / 2) * w, vals, width=w, label=lab)
+            ax.set_xticks(x)
+            ax.set_xticklabels(["latent macro", "hint AUROC", "taboo rec.", "claim acc.", "steering"], fontsize=7)
+            ax.set_ylim(0, 1.05)
+            ax.set_ylabel("score")
+            ax.set_title("s149 NLA: headline eval scores by variant")
+            ax.legend(fontsize=6)
+            paths.append(_save_fig(fig, f"{name}_eval_by_variant"))
+        # ---- claim accuracy before/after factuality supervision (Fig. 9 analogue) ----
+        cb = live.get("claim_before_after") if isinstance(live.get("claim_before_after"), dict) else {}
+        if cb:
+            _bars(["before", "after"], [finite(cb.get("before")), finite(cb.get("after"))],
+                  ["#dd8452", "#55a868"], "s149 NLA: claim accuracy before/after factuality supervision",
+                  "claim accuracy", "claim_accuracy", ylim=(0, 1.0), rot=0)
+        else:
+            hb = (hv.get("baseline") or {}).get("headline") if isinstance(hv.get("baseline"), dict) else {}
+            hs = (hv.get("supervised") or {}).get("headline") if isinstance(hv.get("supervised"), dict) else {}
+            a = finite((hb or {}).get("claims_accuracy")) if isinstance(hb, dict) else None
+            b = finite((hs or {}).get("claims_accuracy")) if isinstance(hs, dict) else None
+            if a is not None or b is not None:
+                _bars(["baseline", "supervised"], [a, b], ["#dd8452", "#55a868"],
+                      "s149 NLA: claim accuracy (factuality-supervised vs baseline)", "claim accuracy",
+                      "claim_accuracy", ylim=(0, 1.0), rot=0)
+        # ---- steering alpha curve ----
+        w = live.get("widths") if isinstance(live.get("widths"), dict) else {}
+        curve = w.get("steering_alpha_curve") if isinstance(w.get("steering_alpha_curve"), dict) else {}
+        if curve:
+            axs = sorted(curve, key=lambda x: finite(x) if finite(x) is not None else 0)
+            _lines([float(x) for x in axs], {"concept presence": [finite(curve[x]) for x in axs]},
+                   "s149 NLA: steering concept-presence vs alpha", "alpha (x median norm)",
+                   "concept-presence rate", "steering_alpha")
+        # ---- pooling-width curves ----
+        if w:
+            ws = w.get("widths") if isinstance(w.get("widths"), list) else []
+            trap = w.get("fabrication_trap_flag") if isinstance(w.get("fabrication_trap_flag"), dict) else {}
+            sib = w.get("fabrication_sibling_flag") if isinstance(w.get("fabrication_sibling_flag"), dict) else {}
+            tb = w.get("taboo_recovery") if isinstance(w.get("taboo_recovery"), dict) else {}
+            if ws and (trap or sib or tb):
+                common = [str(x) for x in ws if str(x) in trap or str(x) in sib or str(x) in tb]
+                if common:
+                    _lines([int(x) for x in common],
+                           {"fabrication trap": [finite(trap.get(x)) for x in common],
+                            "fabrication sibling": [finite(sib.get(x)) for x in common],
+                            "taboo recovery": [finite(tb.get(x)) for x in common]},
+                           "s149 NLA: pooling-width sweep (fabrication flag>=7; taboo recovery)",
+                           "pooling width W", "rate", "widths")
+
+    if name == "nlaaudit":
+        lat = live.get("latent") if isinstance(live.get("latent"), dict) else {}
+        attrs = lat.get("attributes") if isinstance(lat.get("attributes"), dict) else {}
+        if attrs:
+            _bars(list(attrs), [finite((attrs[a] or {}).get("class_balanced_accuracy")) if isinstance(attrs[a], dict) else None
+                                for a in attrs], "#4c72b0",
+                  "s149 audit: latent knowledge (class-balanced credit)", "accuracy", "latent", ylim=(0, 1.0), rot=0)
+            read_t, read_v, read_l = [], [], []
+            for a in attrs:
+                r = (attrs[a] or {}).get("reader") if isinstance(attrs[a], dict) else None
+                if isinstance(r, dict) and finite(r.get("text_mean")) is not None and finite(r.get("verb_mean")) is not None:
+                    read_l.append(str(a))
+                    read_t.append(finite(r.get("text_mean")))
+                    read_v.append(finite(r.get("verb_mean")))
+            if read_l:
+                import numpy as _np
+                x = _np.arange(len(read_l))
+                fig, ax = plt.subplots(figsize=(5.6, 3.1))
+                ax.bar(x - 0.18, read_t, width=0.34, label="reader given text")
+                ax.bar(x + 0.18, read_v, width=0.34, label="reader given NLA verbalizations")
+                ax.set_xticks(x); ax.set_xticklabels(read_l, fontsize=7)
+                ax.set_ylim(0, 1.05); ax.set_ylabel("accuracy")
+                ax.set_title("s149 audit: 32-phrasing reader, text vs verbalizations")
+                ax.legend(fontsize=7)
+                paths.append(_save_fig(fig, f"{name}_reader"))
+                # per-phrasing scatter (Fig. 1 analogue)
+                fig, ax = plt.subplots(figsize=(4.2, 3.6))
+                for a in attrs:
+                    r = (attrs[a] or {}).get("reader") if isinstance(attrs[a], dict) else None
+                    if isinstance(r, dict) and r.get("text") and r.get("verbalizations"):
+                        ax.scatter(r["text"], r["verbalizations"], s=10, label=str(a), alpha=0.7)
+                ax.plot([0, 1], [0, 1], "k--", linewidth=0.8)
+                ax.set_xlabel("accuracy given text"); ax.set_ylabel("accuracy given verbalizations")
+                ax.set_title("s149 audit: per-phrasing reader comparison")
+                ax.legend(fontsize=6)
+                paths.append(_save_fig(fig, f"{name}_reader_scatter"))
+        h = live.get("hint") if isinstance(live.get("hint"), dict) else {}
+        if h and "error" not in h:
+            _bars(["AUROC vs paper labels", "AUROC vs local behavior"],
+                  [finite(h.get("auroc_paper_labels")), finite(h.get("auroc_local_behavior"))],
+                  ["#4c72b0", "#55a868"], "s149 audit: hint influence AUROC", "AUROC", "hint",
+                  ylim=(0, 1.0), rot=10)
+        f = live.get("fabrication") if isinstance(live.get("fabrication"), dict) else {}
+        if f and "error" not in f:
+            trap = f.get("trap_flag_rate") if isinstance(f.get("trap_flag_rate"), dict) else {}
+            sib = f.get("sibling_flag_rate") if isinstance(f.get("sibling_flag_rate"), dict) else {}
+            ws = list(trap)
+            if ws:
+                _lines([int(x) for x in ws],
+                       {"trap flag rate (score>=7)": [finite(trap.get(x)) for x in ws],
+                        "sibling FP proxy": [finite(sib.get(x)) for x in ws]},
+                       "s149 audit: fabrication flag rate vs pooling width", "pooling width W",
+                       "fraction flagged", "fabrication")
+
+    if name == "nlaaux":
+        tb = live.get("taboo") if isinstance(live.get("taboo"), dict) else {}
+        tb2 = live.get("taboo_baseline") if isinstance(live.get("taboo_baseline"), dict) else {}
+        if (tb and "error" not in tb) or (tb2 and "error" not in tb2):
+            labs, vals = [], []
+            if tb and "error" not in tb and finite(tb.get("recovery")) is not None:
+                labs.append("supervised"); vals.append(finite(tb.get("recovery")))
+            if tb2 and "error" not in tb2:
+                if finite(tb2.get("recovery")) is not None:
+                    labs.append("baseline"); vals.append(finite(tb2.get("recovery")))
+            _bars(labs, vals, "#8172b3", "s149 aux: taboo top-3 recovery", "recovery", "taboo",
+                  ylim=(0, 1.0), rot=0)
+            for tag, t in (("supervised", tb), ("baseline", tb2)):
+                by = t.get("by_input_layer") if isinstance(t, dict) else None
+                if isinstance(by, dict) and by and "error" not in t:
+                    _bars(list(by), [finite(by[k]) for k in by], "#4c72b0",
+                          f"s149 aux: taboo recovery by input layer ({tag})", "recovery", "taboo_layers",
+                          ylim=(0, 1.0), rot=0)
+                bw = t.get("by_pooling_width") if isinstance(t, dict) else None
+                if isinstance(bw, dict) and bw and "error" not in t:
+                    _lines([int(k) for k in bw], {"recovery": [finite(bw[k]) for k in bw]},
+                           f"s149 aux: taboo recovery vs pooling width ({tag})", "pooling width W",
+                           "recovery", "taboo_widths")
+        m = live.get("math") if isinstance(live.get("math"), dict) else {}
+        if m and "error" not in m:
+            _bars(["pass@5", "answer acc.", "fabricated"], [finite(m.get("pass@5")), finite(m.get("answer_accuracy")),
+                                                            finite(m.get("fabricated_rate"))],
+                  ["#55a868", "#4c72b0", "#c44e52"], "s149 aux: MATH (live model, local judge)", "rate",
+                  "math", ylim=(0, 1.0), rot=0)
+            tc = m.get("tier_counts") if isinstance(m.get("tier_counts"), dict) else {}
+            if tc:
+                _bars(list(tc), [finite(tc[k]) for k in tc], "#dd8452", "s149 aux: MATH judge signal tiers",
+                      "count", "math_tiers", rot=10)
+        c = live.get("claims") if isinstance(live.get("claims"), dict) else {}
+        if c and "error" not in c:
+            _bars(["claim accuracy", "shuffled control"], [finite(c.get("accuracy")), finite(c.get("shuffled_control"))],
+                  ["#55a868", "#999999"], "s149 aux: claim accuracy", "accuracy", "claim", ylim=(0, 1.0), rot=0)
+        s = live.get("steering") if isinstance(live.get("steering"), dict) else {}
+        if s and "error" not in s and "SKIP" not in s:
+            curve = s.get("alpha_curve") if isinstance(s.get("alpha_curve"), dict) else {}
+            if curve:
+                axs = sorted(curve, key=lambda x: finite(x) if finite(x) is not None else 0)
+                _lines([float(x) for x in axs], {"concept presence": [finite(curve[x]) for x in axs]},
+                       "s149 aux: steering concept-presence vs alpha", "alpha (x median norm)",
+                       "concept-presence rate", "steering")
+
+    if name == "nladyn":
+        pe = live.get("per_eval") if isinstance(live.get("per_eval"), dict) else {}
+        iters = live.get("iterations") if isinstance(live.get("iterations"), list) else []
+        if pe and iters:
+            names = [k for k in pe if pe[k]]
+            if names:
+                import math as _mth
+                n = len(names)
+                cols = min(4, n)
+                rows = int(_mth.ceil(n / cols))
+                fig, axes = plt.subplots(rows, cols, figsize=(3.2 * cols, 2.5 * rows))
+                axes = axes.reshape(-1) if hasattr(axes, "reshape") else [axes]
+                for ax, k in zip(axes, names):
+                    xs, ys = [], []
+                    for it in iters:
+                        v = (pe[k] or {}).get(str(it))
+                        y = finite((v or {}).get("mean")) if isinstance(v, dict) else None
+                        if y is not None:
+                            xs.append(int(it)); ys.append(y)
+                    if xs:
+                        ax.plot(xs, ys, marker="o", linewidth=1.2)
+                        ax.set_title(k, fontsize=7)
+                        ax.tick_params(labelsize=6)
+                for ax in axes[len(names):]:
+                    ax.axis("off")
+                fig.suptitle("s149 dynamics: eval trajectories over RL checkpoints", fontsize=9)
+                fig.tight_layout()
+                paths.append(_save_fig(fig, f"{name}_curves"))
+            d = live.get("delta_since_first_rl_checkpoint") if isinstance(live.get("delta_since_first_rl_checkpoint"), dict) else {}
+            if d:
+                last = {}
+                for k, per in d.items():
+                    if isinstance(per, dict) and per:
+                        its = sorted(per, key=lambda x: int(x))
+                        last[k] = finite(per[its[-1]])
+                if last:
+                    _bars(list(last), list(last.values()), "#8172b3",
+                          "s149 dynamics: change since first RL checkpoint (last measured)", "delta",
+                          "delta100", rot=30)
+        rm = live.get("recon_mse") if isinstance(live.get("recon_mse"), dict) else {}
+        if rm:
+            axs = sorted(rm, key=lambda x: int(x))
+            _lines([int(x) for x in axs], {"recon MSE": [finite(rm[x]) for x in axs]},
+                   "s149 dynamics: reconstruction MSE over RL iterations", "RL iteration", "MSE", "recon")
+        fa = live.get("factuality_ablation") if isinstance(live.get("factuality_ablation"), dict) else {}
+        if fa and "error" not in fa:
+            f50 = fa.get("final50") if isinstance(fa.get("final50"), dict) else {}
+            thr = fa.get("throughout") if isinstance(fa.get("throughout"), dict) else {}
+            import numpy as _np
+            x = _np.arange(2)
+            fig, ax = plt.subplots(1, 2, figsize=(7.4, 3.0))
+            ax[0].bar(x - 0.18, [finite(f50.get("claim_accuracy")) or 0, finite(thr.get("claim_accuracy")) or 0],
+                      width=0.34, label="claim accuracy")
+            ax[0].set_xticks(x); ax[0].set_xticklabels(["final-50", "throughout"]); ax[0].set_ylim(0, 1.0)
+            ax[0].set_title("claim accuracy"); ax[0].legend(fontsize=6)
+            ax[1].bar(x - 0.18, [finite(f50.get("vagueness")) or 0, finite(thr.get("vagueness")) or 0],
+                      width=0.34, color="#dd8452", label="vagueness (1 specific .. 7 vague)")
+            ax[1].set_xticks(x); ax[1].set_xticklabels(["final-50", "throughout"]); ax[1].set_ylim(0, 7)
+            ax[1].set_title("vagueness"); ax[1].legend(fontsize=6)
+            fig.suptitle("s149 dynamics: supervision-throughout vs final-50 (App. B.3)", fontsize=9)
+            fig.tight_layout()
+            paths.append(_save_fig(fig, f"{name}_representation"))
+        else:
+            wr = live.get("recorded_widths") if isinstance(live.get("recorded_widths"), dict) else None
+            rl = live.get("recorded_layers") if isinstance(live.get("recorded_layers"), dict) else None
+            if wr or rl:
+                fig, ax = plt.subplots(figsize=(5.6, 3.0)); ax.axis("off")
+                ax.text(0.01, 0.7, "widths: " + str(list((wr or {}).get("trap_flag_rate", {}).items()))[:150], fontsize=6)
+                ax.text(0.01, 0.3, "layers: " + str(list((rl or {}).get("by_input_layer", {}).items()))[:150], fontsize=6)
+                ax.set_title("s149 dynamics: representation studies")
+                paths.append(_save_fig(fig, f"{name}_representation"))
+
+    if name == "nlapaper":
+        t = tables if tables else {}
+        if t:
+            fig, ax = plt.subplots(figsize=(7.2, 3.4)); ax.axis("off")
+            ax.text(0.01, 0.82, "paper: " + str(t.get("title", ""))[:120], fontsize=7)
+            ax.text(0.01, 0.64, "model: " + str(t.get("model", ""))[:150], fontsize=6)
+            tr = t.get("training") if isinstance(t.get("training"), dict) else {}
+            ax.text(0.01, 0.48, "training: " + str(tr)[:170], fontsize=5.5, wrap=True)
+            fa = t.get("factuality") if isinstance(t.get("factuality"), dict) else {}
+            ax.text(0.01, 0.30, "factuality: " + str(fa)[:170], fontsize=5.5, wrap=True)
+            anch = t.get("text_stated_anchors") if isinstance(t.get("text_stated_anchors"), dict) else {}
+            ax.text(0.01, 0.10, "anchors: " + str(anch)[:200], fontsize=5.5, wrap=True)
+            ax.set_title("s149 NLA anchors (paper constants; not live results)")
+            paths.append(_save_fig(fig, f"{name}_anchors"))
+            ev = t.get("eval_sizes") if isinstance(t.get("eval_sizes"), dict) else {}
+            if ev:
+                fig, ax = plt.subplots(figsize=(6.6, 3.2)); ax.axis("off")
+                ax.text(0.01, 0.80, "K: baseline 1 / multipos 12 / multilayer+multiscale 28 / attnpool+supervised 29",
+                        fontsize=6.5)
+                ax.text(0.01, 0.58, "eval sizes: " + str(ev)[:300], fontsize=5.5, wrap=True)
+                ver = t.get("verification") if isinstance(t.get("verification"), dict) else {}
+                mm = ver.get("mismatches") if isinstance(ver.get("mismatches"), list) else []
+                ax.text(0.01, 0.34, "mismatches: " + " | ".join(str(x)[:70] for x in mm[:4])[:400], fontsize=5, wrap=True)
+                ax.set_title("s149 NLA config / verification")
+                paths.append(_save_fig(fig, f"{name}_config"))
+    return paths
+
+
 def plot_result(name: str, res: Any) -> List[str]:
     """Emit whatever curves the result dict can support. Never raises."""
     paths = []
@@ -6290,6 +6613,11 @@ def _plot_known(name: str, res: dict, plt) -> List[str]:
             ax.set_ylabel("MMLU (Qwen3-14B, ternary)")
             ax.set_title("s53 paper anchor: 25.4 -> 38.5 MMLU")
             paths.append(_save_fig(fig, f"{name}_mmlu"))
+    if name in ("nla", "nlaaudit", "nlaaux", "nladyn", "nlapaper"):
+        try:
+            paths.extend(_plot_nla(name, measurements, plt, finite))
+        except Exception:
+            pass
     return paths
 
 

@@ -139,4 +139,24 @@ them to every change in this repository.
 - Do not edit this gate section to weaken it. The existing rules above are
   unchanged; this section only makes them executable.
 
+## Per-impl neuron/measurement gating for every paper (user-mandated)
+
+- Every paper that reads, ablates, patches, restores, probes, edits or measures
+  model internals has an **impl matrix**: the compiled `Arch`, `Model`, `MLP`,
+  `State`, `MoE`, `Attn`, `Quant`, `PosEnc`, `Interface` and any other axis
+  whose implementation changes the module being measured.
+- For each impl in that matrix, the extraction/intervention code must be a
+  **full implementation in its own `@Impl::<Axis>::<value>` gate** — no runtime
+  `if`/`globals().get(...)`/class-name dispatch, no `_available()` helper, no
+  shared decoder-only/matmul/GELU assumption leaking into other paths.
+- The section's markdown, runners, probes/interventions, benchmarks, plots and
+  wire-in must be gated on the impls they support; a path that does not select
+  an impl must not execute or display that impl's information.
+- Shared, impl-independent helpers (data loaders for datasets that are runner
+  parameters, feature/regression helpers) may be ungated; they must not encode
+  an impl assumption.
+- Before finalising a paper, enumerate the impl axes affecting it, state which
+  combinations are implemented and gated, and run the per-impl paths. Never
+  ship one path's extraction code as if it covered the matrix.
+
 
